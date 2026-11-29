@@ -278,7 +278,20 @@
     </section>
   </div>
 
+  <div class="modal-backdrop" id="doctorScheduleModal" aria-hidden="true">
+    <section class="modal doctor-schedule-modal" role="dialog" aria-modal="true" aria-labelledby="doctorScheduleTitle">
+      <div class="modal-header">
+        <div><p class="eyebrow" id="doctorScheduleSubtitle">DOCTOR SCHEDULE</p><h2 id="doctorScheduleTitle">Doctor's schedule</h2></div>
+        <button class="modal-close" id="doctorScheduleClose" type="button" aria-label="Close doctor schedule">×</button>
+      </div>
+      <div class="doctor-schedule-list" id="doctorScheduleList"></div>
+      <div class="modal-actions doctor-schedule-actions">
+        <button class="cancel-button" id="doctorScheduleDone" type="button">Close</button>
+      </div>
+    </section>
+  </div>
+
   <div class="toast" id="toast"><span class="toast-icon">✓</span><div><strong>Appointment booked</strong><p>The appointment was added successfully.</p></div></div>
-  <script src="script.js?v=20261129-patient-profile"></script>
+  <script src="script.js?v=20261129-doctor-schedule-2"></script>
 </body>
 </html>

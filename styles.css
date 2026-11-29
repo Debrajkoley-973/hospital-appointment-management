@@ -220,6 +220,18 @@ button { cursor: pointer; }
 .profile-history-item div strong { font-size: 11px; }
 .profile-empty-history { margin: 0 0 12px; }
 .patient-profile-actions { padding: 14px 24px 22px; }
+.doctor-schedule-modal { width: min(680px, 100%); }
+.doctor-schedule-list { padding: 8px 24px; max-height: min(55vh, 480px); overflow-y: auto; }
+.schedule-row { display: grid; grid-template-columns: 90px minmax(120px, 1fr) 90px 86px; align-items: center; gap: 12px; min-height: 66px; border-bottom: 1px solid var(--line); }
+.schedule-row:last-child { border-bottom: 0; }
+.schedule-date, .schedule-row time { color: #b6bfd0; font-size: 11px; }
+.schedule-details { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.schedule-details strong { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.schedule-details span { color: var(--muted); font-size: 10px; }
+.schedule-empty { text-align: center; padding: 46px 16px; }
+.schedule-empty strong { font: 800 14px "Manrope", sans-serif; }
+.schedule-empty p { color: var(--muted); font-size: 11px; margin: 7px 0 0; }
+.doctor-schedule-actions { padding: 14px 24px 22px; }
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; min-width: 300px; background: white; border: 1px solid #edf0f5; border-radius: 10px; box-shadow: 0 14px 40px rgba(30,38,64,.14); padding: 13px 16px; display: flex; align-items: center; gap: 11px; transform: translateY(110px); opacity: 0; transition: .3s ease; }
 .toast.show { transform: translateY(0); opacity: 1; }
 .toast-icon { width: 32px; height: 32px; border-radius: 50%; background: #e8f7f1; color: #45a886; display: grid; place-items: center; font-weight: 800; }
@@ -266,6 +278,11 @@ button { cursor: pointer; }
   .patient-profile-body { padding: 18px 18px 6px; }
   .patient-profile-actions { padding: 12px 18px 18px; }
   .patient-profile-details { gap: 13px; }
+  .doctor-schedule-list { padding: 8px 18px; }
+  .schedule-row { grid-template-columns: 66px minmax(85px, 1fr) 62px; gap: 8px; }
+  .schedule-row .status { grid-column: 2 / 4; margin: -7px 0 9px; }
+  .schedule-row time, .schedule-date { font-size: 10px; }
+  .doctor-schedule-actions { padding: 12px 18px 18px; }
   .toast { left: 18px; right: 18px; min-width: 0; }
 }
 

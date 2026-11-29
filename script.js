@@ -5,6 +5,17 @@ const doctorForm = document.getElementById("doctorForm");
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
+function dateInKolkata() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 const patientRecords = [
   { name: "Emma Wilson", initials: "EW", age: "38", specialty: "Cardiology", lastVisit: "28 Nov 2026", phone: "+1 555 014 018", status: "Active", avatar: "coral" },
   { name: "James Davis", initials: "JD", age: "45", specialty: "Neurology", lastVisit: "27 Nov 2026", phone: "+1 555 014 024", status: "Waiting", avatar: "mint" },
@@ -76,6 +87,89 @@ function closePatientProfile() {
   const patientProfileModal = document.getElementById("patientProfileModal");
   patientProfileModal.classList.remove("open");
   patientProfileModal.setAttribute("aria-hidden", "true");
+}
+
+function closeDoctorSchedule() {
+  const doctorScheduleModal = document.getElementById("doctorScheduleModal");
+  doctorScheduleModal.classList.remove("open");
+  doctorScheduleModal.setAttribute("aria-hidden", "true");
+}
+
+function scheduleTimeInMinutes(appointment) {
+  if (!appointment.time) return Number.MAX_SAFE_INTEGER;
+  const [hours, minutes] = appointment.time.split(":").map(Number);
+  const normalizedHours = (hours % 12) + (appointment.period === "PM" ? 12 : 0);
+  return normalizedHours * 60 + minutes;
+}
+
+function openDoctorSchedule(doctorName) {
+  const doctor = doctorsData.find(record => record.name === doctorName);
+  if (!doctor) {
+    showToast("Doctor not found", "This doctor is no longer in the directory.");
+    return;
+  }
+
+  const modal = document.getElementById("doctorScheduleModal");
+  const list = document.getElementById("doctorScheduleList");
+  const records = appointmentRecords
+    .filter(appointment => appointment.doctor === doctor.name)
+    .sort((first, second) =>
+      (first.date || "").localeCompare(second.date || "") ||
+      scheduleTimeInMinutes(first) - scheduleTimeInMinutes(second)
+    );
+
+  document.getElementById("doctorScheduleTitle").textContent = `${doctor.name}'s schedule`;
+  document.getElementById("doctorScheduleSubtitle").textContent = doctor.specialty;
+  list.replaceChildren();
+
+  if (!records.length) {
+    const empty = document.createElement("div");
+    empty.className = "schedule-empty";
+    const title = document.createElement("strong");
+    title.textContent = "No appointments scheduled";
+    const description = document.createElement("p");
+    description.textContent = "Appointments assigned to this doctor will appear here.";
+    empty.append(title, description);
+    list.append(empty);
+  } else {
+    records.forEach(appointment => {
+      const row = document.createElement("article");
+      row.className = "schedule-row";
+
+      const date = document.createElement("div");
+      date.className = "schedule-date";
+      date.textContent = appointment.date
+        ? new Date(`${appointment.date}T12:00:00`).toLocaleDateString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          weekday: "short",
+          day: "numeric",
+          month: "short"
+        })
+        : "Date not set";
+
+      const details = document.createElement("div");
+      details.className = "schedule-details";
+      const patient = document.createElement("strong");
+      patient.textContent = appointment.patient;
+      const visit = document.createElement("span");
+      visit.textContent = appointment.visitType;
+      details.append(patient, visit);
+
+      const time = document.createElement("time");
+      time.textContent = appointment.time
+        ? `${appointment.time}${appointment.period ? ` ${appointment.period}` : ""}`
+        : "Time not set";
+
+      const status = document.createElement("span");
+      status.className = `status ${appointment.status}`;
+      status.textContent = statusNames[appointment.status] || "Confirmed";
+      row.append(date, details, time, status);
+      list.append(row);
+    });
+  }
+
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
 }
 
 function openPatientProfile(patientName) {
@@ -192,6 +286,11 @@ document.getElementById("patientProfileDone").addEventListener("click", closePat
 document.getElementById("patientProfileModal").addEventListener("click", event => {
   if (event.target.id === "patientProfileModal") closePatientProfile();
 });
+document.getElementById("doctorScheduleClose").addEventListener("click", closeDoctorSchedule);
+document.getElementById("doctorScheduleDone").addEventListener("click", closeDoctorSchedule);
+document.getElementById("doctorScheduleModal").addEventListener("click", event => {
+  if (event.target.id === "doctorScheduleModal") closeDoctorSchedule();
+});
 document.getElementById("patientProfileBook").addEventListener("click", () => {
   const patient = patientRecords.find(record =>
     record.name === document.getElementById("patientProfileModal").dataset.patientName
@@ -249,7 +348,10 @@ form.addEventListener("submit", (event) => {
     patient: patientName,
     visitType: `${department} appointment`,
     doctor,
-    status: "confirmed"
+    status: "confirmed",
+    date: data.get("date"),
+    time: `${hourText}:${minuteText}`,
+    period
   });
   const appointmentList = document.getElementById("appointmentList") || document.getElementById("appointmentPageList");
   if (appointmentList) appointmentList.prepend(row);
@@ -372,7 +474,10 @@ mainContent.querySelectorAll(".appointment-row").forEach(row => {
     patient: row.querySelector(".patient-info strong")?.textContent.trim() || "",
     visitType: row.querySelector(".patient-info span")?.textContent.trim() || "Appointment",
     doctor: row.querySelector(".doctor-info span")?.textContent.trim() || "Doctor not specified",
-    status: row.dataset.status || "confirmed"
+    status: row.dataset.status || "confirmed",
+    date: dateInKolkata(),
+    time: row.querySelector("time strong")?.textContent.trim() || "",
+    period: row.querySelector("time span")?.textContent.trim() || ""
   });
 });
 
@@ -647,7 +752,7 @@ function bindRenderedView(view) {
   } else if (view === "doctors") {
     document.getElementById("addDoctorBtn").addEventListener("click", openDoctorModal);
     document.querySelectorAll("[data-book-doctor]").forEach(button => button.addEventListener("click", () => openModal()));
-    document.querySelectorAll("[data-doctor]").forEach(button => button.addEventListener("click", () => showToast("Doctor schedule", `Showing ${button.dataset.doctor}'s schedule.`)));
+    document.querySelectorAll("[data-doctor]").forEach(button => button.addEventListener("click", () => openDoctorSchedule(button.dataset.doctor)));
   } else if (view === "messages") {
     document.querySelectorAll(".conversation-item").forEach(item => item.addEventListener("click", () => {
       document.querySelectorAll(".conversation-item").forEach(c => c.classList.remove("active"));
@@ -732,6 +837,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
   if (event.key === "Escape" && doctorModal.classList.contains("open")) closeDoctorModal();
   if (event.key === "Escape" && document.getElementById("patientProfileModal").classList.contains("open")) closePatientProfile();
+  if (event.key === "Escape" && document.getElementById("doctorScheduleModal").classList.contains("open")) closeDoctorSchedule();
   const periodMenu = document.getElementById("periodMenu");
   if (event.key === "Escape" && periodMenu && !periodMenu.hidden) {
     periodMenu.hidden = true;
