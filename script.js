@@ -71,7 +71,8 @@ form.addEventListener("submit", (event) => {
     <span class="status confirmed">Confirmed</span>
     <button class="more-button" aria-label="More options">•••</button>
   `;
-  document.getElementById("appointmentList").prepend(row);
+  const appointmentList = document.getElementById("appointmentList") || document.getElementById("appointmentPageList");
+  if (appointmentList) appointmentList.prepend(row);
 
   const total = document.getElementById("totalAppointments");
   total.textContent = Number(total.textContent) + 1;
@@ -79,12 +80,189 @@ form.addEventListener("submit", (event) => {
   showToast("Appointment booked", `${patientName} is scheduled at ${hour}:${minuteText} ${period}.`);
 });
 
-document.querySelectorAll(".nav-item[data-view]").forEach((item) => {
-  item.addEventListener("click", () => {
-    document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
-    item.classList.add("active");
-    sidebar.classList.remove("open");
+const mainContent = document.getElementById("mainContent");
+const dashboardTemplate = mainContent.innerHTML;
+
+function bindDashboardActions() {
+  const bookButton = document.getElementById("bookAppointmentBtn");
+  if (bookButton) bookButton.addEventListener("click", openModal);
+
+  const periodButton = document.getElementById("periodButton");
+  if (periodButton) periodButton.addEventListener("click", () => {
+    showToast("Overview period", "The overview is set to today.");
   });
+
+  const viewAllButton = document.getElementById("viewAllBtn");
+  if (viewAllButton) viewAllButton.addEventListener("click", () => {
+    renderView("appointments");
+  });
+
+  const startVisitButton = document.getElementById("startVisitBtn");
+  if (startVisitButton) startVisitButton.addEventListener("click", () => {
+    showToast("Visit started", "James Davis has been moved to the active visit.");
+  });
+
+  document.getElementById("todayDate").textContent = formattedDate.toUpperCase();
+  const appointmentDate = document.getElementById("appointmentDate");
+  if (appointmentDate) appointmentDate.textContent = formattedDate;
+}
+
+function appointmentsView() {
+  return `
+    <div class="page-heading">
+      <div><p class="eyebrow">SCHEDULE MANAGEMENT</p><h1>Appointments</h1></div>
+      <button class="primary-button" id="appointmentPageBook"><span>+</span> Book Appointment</button>
+    </div>
+    <div class="view-toolbar">
+      <div><h2>All appointments</h2><p>Manage visits scheduled for today</p></div>
+      <div class="filter-group" id="appointmentFilters">
+        <button class="filter-button active" data-filter="all">All</button>
+        <button class="filter-button" data-filter="confirmed">Confirmed</button>
+        <button class="filter-button" data-filter="waiting">Waiting</button>
+        <button class="filter-button" data-filter="cancelled">Cancelled</button>
+      </div>
+    </div>
+    <section class="panel table-panel">
+      <div class="appointment-list" id="appointmentPageList">
+        ${document.querySelectorAll(".appointment-row").length ? Array.from(document.querySelectorAll(".appointment-row")).map((row) => row.outerHTML).join("") : `
+          <article class="appointment-row" data-status="confirmed" data-search-item="Emma Wilson Dr. Robert Fox"><time><strong>09:00</strong><span>AM</span></time><div class="patient-avatar coral">EM</div><div class="patient-info"><strong>Emma Wilson</strong><span>General consultation</span></div><div class="doctor-info"><span>Dr. Robert Fox</span><small>Cardiology</small></div><span class="status confirmed">Confirmed</span><button class="more-button">•••</button></article>
+          <article class="appointment-row" data-status="waiting" data-search-item="James Davis Dr. Sarah Chen"><time><strong>10:30</strong><span>AM</span></time><div class="patient-avatar mint">JD</div><div class="patient-info"><strong>James Davis</strong><span>Follow-up visit</span></div><div class="doctor-info"><span>Dr. Sarah Chen</span><small>Neurology</small></div><span class="status waiting">Waiting</span><button class="more-button">•••</button></article>
+          <article class="appointment-row" data-status="confirmed" data-search-item="Olivia Lee Dr. Michael Ross"><time><strong>11:45</strong><span>AM</span></time><div class="patient-avatar lavender">OL</div><div class="patient-info"><strong>Olivia Lee</strong><span>Routine checkup</span></div><div class="doctor-info"><span>Dr. Michael Ross</span><small>General Medicine</small></div><span class="status confirmed">Confirmed</span><button class="more-button">•••</button></article>
+        `}
+      </div>
+    </section>`;
+}
+
+function patientsView() {
+  return `
+    <div class="page-heading">
+      <div><p class="eyebrow">PATIENT DIRECTORY</p><h1>Patients</h1></div>
+      <button class="primary-button" id="addPatientBtn"><span>+</span> Add Patient</button>
+    </div>
+    <div class="view-toolbar"><div><h2>Registered patients</h2><p>8 active patients in the directory</p></div></div>
+    <section class="panel table-panel">
+      <table class="directory-table">
+        <thead><tr><th>Patient</th><th>Age</th><th>Last visit</th><th>Phone</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${[
+            ["Emma Wilson","EW","38","Cardiology","28 Nov 2026","+1 555 014 018","Active","coral"],
+            ["James Davis","JD","45","Neurology","27 Nov 2026","+1 555 014 024","Waiting","mint"],
+            ["Olivia Lee","OL","32","General Medicine","24 Nov 2026","+1 555 014 031","Active","lavender"],
+            ["William Brown","WB","52","Dental Care","22 Nov 2026","+1 555 014 077","Inactive","blue-avatar"],
+            ["Sophia Allen","SA","29","Neurology","20 Nov 2026","+1 555 014 092","Active","yellow"]
+          ].map(p => `<tr data-search-item="${p.join(" ").toLowerCase()}"><td><div class="table-patient"><div class="patient-avatar ${p[7]}">${p[1]}</div><div><strong>${p[0]}</strong><small>${p[3]}</small></div></div></td><td>${p[2]}</td><td>${p[4]}</td><td>${p[5]}</td><td><span class="status ${p[6] === "Active" ? "confirmed" : p[6] === "Waiting" ? "waiting" : "cancelled"}">${p[6]}</span></td><td><button class="table-action" data-patient="${p[0]}">View profile</button></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </section>`;
+}
+
+function doctorsView() {
+  const doctors = [
+    ["RF","Dr. Robert Fox","Cardiology","12","4.9","coral"],
+    ["SC","Dr. Sarah Chen","Neurology","9","4.8","mint"],
+    ["MR","Dr. Michael Ross","General Medicine","15","4.7","lavender"],
+    ["AC","Dr. Anna Clark","Dental Care","8","4.9","blue-avatar"]
+  ];
+  return `
+    <div class="page-heading"><div><p class="eyebrow">MEDICAL STAFF</p><h1>Doctors</h1></div><button class="primary-button" id="addDoctorBtn"><span>+</span> Add Doctor</button></div>
+    <div class="view-toolbar"><div><h2>Available doctors</h2><p>Specialists and schedules</p></div></div>
+    <div class="directory-grid">
+      ${doctors.map(d => `
+        <article class="directory-card" data-search-item="${d.join(" ").toLowerCase()}">
+          <div class="directory-card-head"><div class="patient-avatar ${d[5]}">${d[0]}</div><div><strong>${d[1]}</strong><small>${d[2]}</small></div></div>
+          <div class="directory-meta"><div><span>Appointments today</span><strong>${d[3]}</strong></div><div><span>Patient rating</span><strong>★ ${d[4]}</strong></div></div>
+          <div class="card-actions"><button data-doctor="${d[1]}">View schedule</button><button class="primary" data-book-doctor="${d[1]}">Book visit</button></div>
+        </article>`).join("")}
+    </div>`;
+}
+
+function messagesView() {
+  return `
+    <div class="page-heading"><div><p class="eyebrow">COMMUNICATION</p><h1>Messages</h1></div></div>
+    <section class="panel messages-layout">
+      <aside class="conversation-list">
+        <button class="conversation-item active" data-chat="Emma Wilson" data-search-item="Emma Wilson appointment confirmed"><div class="patient-avatar coral">EW</div><div><strong>Emma Wilson</strong><small>Appointment confirmed.</small></div></button>
+        <button class="conversation-item" data-chat="James Davis" data-search-item="James Davis follow-up"><div class="patient-avatar mint">JD</div><div><strong>James Davis</strong><small>Thank you, doctor.</small></div></button>
+        <button class="conversation-item" data-chat="Olivia Lee" data-search-item="Olivia Lee checkup"><div class="patient-avatar lavender">OL</div><div><strong>Olivia Lee</strong><small>Can I reschedule?</small></div></button>
+      </aside>
+      <div class="chat-panel">
+        <header class="chat-header"><div class="patient-avatar coral" id="chatAvatar">EW</div><div><strong id="chatName">Emma Wilson</strong><small>Online</small></div></header>
+        <div class="chat-messages" id="chatMessages"><div class="chat-bubble received">Hello Doctor, I wanted to confirm today's appointment.</div><div class="chat-bubble sent">Hello Emma. Your appointment is confirmed for 09:00 AM.</div><div class="chat-bubble received">Thank you! See you today.</div></div>
+        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="Type a message..." autocomplete="off"><button type="submit">➤</button></form>
+      </div>
+    </section>`;
+}
+
+function settingsView() {
+  return `
+    <div class="page-heading"><div><p class="eyebrow">SYSTEM PREFERENCES</p><h1>Settings</h1></div></div>
+    <div class="settings-grid">
+      <section class="panel"><div class="panel-header compact"><h2>Notifications</h2></div><div class="setting-row"><div><strong>Email notifications</strong><span>Appointment and patient updates</span></div><button class="toggle on" aria-label="Toggle email notifications"></button></div><div class="setting-row"><div><strong>SMS reminders</strong><span>Send reminders to patients</span></div><button class="toggle on" aria-label="Toggle SMS reminders"></button></div><div class="setting-row"><div><strong>Desktop alerts</strong><span>Show incoming appointment alerts</span></div><button class="toggle" aria-label="Toggle desktop alerts"></button></div></section>
+      <section class="panel"><div class="panel-header compact"><h2>Clinic preferences</h2></div><div class="setting-row"><div><strong>Dark interface</strong><span>Use the dark dashboard theme</span></div><button class="toggle on" aria-label="Toggle dark interface"></button></div><div class="setting-row"><div><strong>Automatic scheduling</strong><span>Suggest available appointment slots</span></div><button class="toggle" aria-label="Toggle automatic scheduling"></button></div><div class="setting-row"><div><strong>Online booking</strong><span>Allow patients to book remotely</span></div><button class="toggle on" aria-label="Toggle online booking"></button></div></section>
+    </div>`;
+}
+
+function bindRenderedView(view) {
+  if (view === "dashboard") {
+    bindDashboardActions();
+  } else if (view === "appointments") {
+    document.getElementById("appointmentPageBook").addEventListener("click", openModal);
+    document.querySelectorAll("#appointmentFilters .filter-button").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("#appointmentFilters .filter-button").forEach(b => b.classList.remove("active"));
+        button.classList.add("active");
+        const filter = button.dataset.filter;
+        document.querySelectorAll("#appointmentPageList .appointment-row").forEach(row => {
+          row.style.display = filter === "all" || row.dataset.status === filter ? "grid" : "none";
+        });
+      });
+    });
+  } else if (view === "patients") {
+    document.getElementById("addPatientBtn").addEventListener("click", openModal);
+    document.querySelectorAll("[data-patient]").forEach(button => button.addEventListener("click", () => {
+      showToast("Patient profile", `Opening ${button.dataset.patient}'s profile.`);
+    }));
+  } else if (view === "doctors") {
+    document.getElementById("addDoctorBtn").addEventListener("click", () => showToast("Add doctor", "Doctor registration form opened."));
+    document.querySelectorAll("[data-book-doctor]").forEach(button => button.addEventListener("click", () => openModal()));
+    document.querySelectorAll("[data-doctor]").forEach(button => button.addEventListener("click", () => showToast("Doctor schedule", `Showing ${button.dataset.doctor}'s schedule.`)));
+  } else if (view === "messages") {
+    document.querySelectorAll(".conversation-item").forEach(item => item.addEventListener("click", () => {
+      document.querySelectorAll(".conversation-item").forEach(c => c.classList.remove("active"));
+      item.classList.add("active");
+      document.getElementById("chatName").textContent = item.dataset.chat;
+      document.getElementById("chatAvatar").textContent = item.querySelector(".patient-avatar").textContent;
+    }));
+    document.getElementById("chatForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = document.getElementById("chatInput");
+      if (!input.value.trim()) return;
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble sent";
+      bubble.textContent = input.value.trim();
+      document.getElementById("chatMessages").appendChild(bubble);
+      input.value = "";
+      bubble.scrollIntoView({ behavior: "smooth" });
+    });
+  } else if (view === "settings") {
+    document.querySelectorAll(".toggle").forEach(toggle => toggle.addEventListener("click", () => toggle.classList.toggle("on")));
+  }
+}
+
+function renderView(view) {
+  document.querySelectorAll(".nav-item").forEach(nav => nav.classList.toggle("active", nav.dataset.view === view));
+  if (view === "dashboard") mainContent.innerHTML = dashboardTemplate;
+  if (view === "appointments") mainContent.innerHTML = appointmentsView();
+  if (view === "patients") mainContent.innerHTML = patientsView();
+  if (view === "doctors") mainContent.innerHTML = doctorsView();
+  if (view === "messages") mainContent.innerHTML = messagesView();
+  if (view === "settings") mainContent.innerHTML = settingsView();
+  sidebar.classList.remove("open");
+  bindRenderedView(view);
+}
+
+document.querySelectorAll(".nav-item[data-view]").forEach((item) => {
+  item.addEventListener("click", () => renderView(item.dataset.view));
 });
 
 document.getElementById("menuToggle").addEventListener("click", () => {
@@ -104,14 +282,17 @@ document.getElementById("notificationBtn").addEventListener("click", () => {
   showToast("Notifications", "You have 3 new appointment updates.");
 });
 
+document.getElementById("profileBtn").addEventListener("click", () => renderView("settings"));
+
 document.getElementById("logoutBtn").addEventListener("click", () => {
   showToast("Signed out", "This is a demo - no account session was created.");
 });
 
 document.getElementById("globalSearch").addEventListener("input", (event) => {
   const query = event.target.value.toLowerCase().trim();
-  document.querySelectorAll(".appointment-row").forEach((row) => {
-    row.style.display = row.textContent.toLowerCase().includes(query) ? "grid" : "none";
+  document.querySelectorAll("[data-search-item], .appointment-row").forEach((item) => {
+    const searchable = item.dataset.searchItem || item.textContent;
+    item.style.display = !query || searchable.toLowerCase().includes(query) ? "" : "none";
   });
 });
 
