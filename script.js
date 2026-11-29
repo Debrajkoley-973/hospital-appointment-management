@@ -7,10 +7,32 @@ const today = new Date();
 const formattedDate = today.toLocaleDateString("en-US", {
   weekday: "long",
   day: "numeric",
-  month: "long"
+  month: "long",
+  timeZone: "Asia/Kolkata"
 });
 document.getElementById("todayDate").textContent = formattedDate.toUpperCase();
 document.getElementById("appointmentDate").textContent = formattedDate;
+
+function updateGreeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    hourCycle: "h23"
+  }).format(new Date()));
+  const greeting = hour < 5 || hour >= 21
+    ? "Good night"
+    : hour < 12
+      ? "Good morning"
+      : hour < 17
+        ? "Good afternoon"
+        : "Good evening";
+
+  const greetingTitle = document.getElementById("greetingTitle");
+  if (greetingTitle) greetingTitle.textContent = `${greeting}, Sarah`;
+}
+
+updateGreeting();
+window.setInterval(updateGreeting, 60_000);
 
 function openModal() {
   modal.classList.add("open");
@@ -197,6 +219,7 @@ document.addEventListener("keydown", event => {
 const dashboardTemplate = mainContent.innerHTML;
 
 function bindDashboardActions() {
+  updateGreeting();
   const bookButton = document.getElementById("bookAppointmentBtn");
   if (bookButton) bookButton.addEventListener("click", openModal);
 
