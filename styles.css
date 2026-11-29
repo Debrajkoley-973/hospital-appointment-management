@@ -128,7 +128,7 @@ button { cursor: pointer; }
 .panel-header p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
 .text-button { border: 0; background: transparent; color: var(--blue); font-size: 12px; font-weight: 700; }
 .text-button span { margin-left: 4px; }
-.appointment-row { min-height: 76px; display: grid; grid-template-columns: 66px 42px minmax(130px, 1fr) minmax(120px, .8fr) 82px 28px; align-items: center; gap: 10px; padding: 8px 14px 8px 20px; border-bottom: 1px solid #f1f3f6; }
+.appointment-row { min-height: 76px; display: grid; grid-template-columns: 66px 42px minmax(130px, 1fr) minmax(120px, .8fr) 82px 28px; align-items: center; gap: 10px; padding: 8px 14px 8px 20px; border-bottom: 1px solid #f1f3f6; position: relative; }
 .appointment-row:last-child { border-bottom: 0; }
 .appointment-row time { display: flex; flex-direction: column; color: #4c5364; }
 .appointment-row time strong { font-size: 13px; }
@@ -146,7 +146,12 @@ button { cursor: pointer; }
 .status.confirmed { background: #eaf7f2; color: #4aab88; }
 .status.waiting { background: #fff4df; color: #c58d42; }
 .status.cancelled { background: #fff0f0; color: #d47a7a; }
-.more-button { border: 0; background: transparent; color: #a3a9b5; letter-spacing: 1px; font-size: 10px; }
+.more-button { border: 0; background: transparent; color: #a3a9b5; letter-spacing: 1px; font-size: 10px; width: 28px; height: 34px; border-radius: 6px; }
+.more-button:hover, .more-button[aria-expanded="true"] { background: #293248; color: #e5eaf4; }
+.appointment-menu { position: absolute; z-index: 15; top: calc(50% + 17px); right: 12px; min-width: 178px; padding: 5px; background: #202a3e; border: 1px solid #36415a; border-radius: 8px; box-shadow: 0 12px 28px rgba(0,0,0,.32); }
+.appointment-action { display: block; width: 100%; padding: 9px 10px; border: 0; border-radius: 5px; background: transparent; color: #dce3f0; text-align: left; font-size: 11px; }
+.appointment-action:hover, .appointment-action:focus { background: #303c56; outline: none; }
+.appointment-action[data-status="cancelled"] { color: #e49a9e; }
 .right-column { display: flex; flex-direction: column; gap: 16px; }
 .overview-panel { min-height: 306px; }
 .panel-header.compact { height: 58px; }
@@ -231,8 +236,8 @@ button { cursor: pointer; }
   .profile { display: none; }
   .search-box { margin-right: 0; }
   .stats-grid { grid-template-columns: 1fr; }
-  .appointment-row { grid-template-columns: 52px 38px minmax(100px, 1fr) 74px; padding-left: 12px; }
-  .more-button { display: none; }
+  .appointment-row { grid-template-columns: 52px 38px minmax(60px, 1fr) 74px; padding-left: 12px; padding-right: 36px; }
+  .more-button { display: grid; place-items: center; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .modal-header { padding: 0 18px; }
   .modal form { padding: 18px; }
@@ -299,6 +304,7 @@ button { cursor: pointer; }
 .status.confirmed { background: #17372f; color: #68cba9; }
 .status.waiting { background: #402f1d; color: #deb56e; }
 .status.cancelled { background: #40252b; color: #e49a9e; }
+.status.completed { background: #17372f; color: #68cba9; }
 .live-dot { background: #40282a; color: #e09b96; }
 .secondary-button { background: #202a40; }
 .cancel-button { color: #bbc3d2; }

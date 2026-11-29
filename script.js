@@ -69,10 +69,12 @@ form.addEventListener("submit", (event) => {
     <div class="patient-info"><strong>${patientName}</strong><span>${department} appointment</span></div>
     <div class="doctor-info"><span>${doctor}</span><small>${department}</small></div>
     <span class="status confirmed">Confirmed</span>
-    <button class="more-button" aria-label="More options">•••</button>
+    <button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button>
   `;
+  row.dataset.appointmentId = `${patientName}|${hourText}:${minuteText}`;
   const appointmentList = document.getElementById("appointmentList") || document.getElementById("appointmentPageList");
   if (appointmentList) appointmentList.prepend(row);
+  appointmentStatuses.set(row.dataset.appointmentId, "confirmed");
 
   const total = document.getElementById("totalAppointments");
   total.textContent = Number(total.textContent) + 1;
@@ -81,6 +83,117 @@ form.addEventListener("submit", (event) => {
 });
 
 const mainContent = document.getElementById("mainContent");
+const appointmentStatuses = new Map();
+const statusNames = {
+  confirmed: "Confirmed",
+  waiting: "Waiting",
+  completed: "Completed",
+  cancelled: "Cancelled"
+};
+
+function appointmentId(row) {
+  if (row.dataset.appointmentId) return row.dataset.appointmentId;
+  const patient = row.querySelector(".patient-info strong")?.textContent.trim() || "";
+  const time = row.querySelector("time")?.textContent.replace(/\s+/g, " ").trim() || "";
+  return `${patient}|${time}`;
+}
+
+function applyAppointmentStatus(row, status) {
+  row.dataset.status = status;
+  const badge = row.querySelector(".status");
+  if (badge) {
+    badge.className = `status ${status}`;
+    badge.textContent = statusNames[status];
+  }
+}
+
+mainContent.querySelectorAll(".appointment-row").forEach(row => {
+  const id = appointmentId(row);
+  row.dataset.appointmentId = id;
+  appointmentStatuses.set(id, row.dataset.status || "confirmed");
+});
+
+function closeAppointmentMenus() {
+  mainContent.querySelectorAll(".appointment-menu").forEach(menu => menu.remove());
+  mainContent.querySelectorAll(".more-button[aria-expanded='true']").forEach(button => button.setAttribute("aria-expanded", "false"));
+}
+
+function openAppointmentMenu(button) {
+  const row = button.closest(".appointment-row");
+  if (!row) return;
+
+  const existing = row.querySelector(".appointment-menu");
+  closeAppointmentMenus();
+  if (existing) return;
+
+  button.setAttribute("aria-expanded", "true");
+  const menu = document.createElement("div");
+  menu.className = "appointment-menu";
+  menu.setAttribute("role", "menu");
+
+  ["confirmed", "waiting", "completed", "cancelled"]
+    .filter(status => status !== row.dataset.status)
+    .forEach(status => {
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "appointment-action";
+      action.dataset.status = status;
+      action.setAttribute("role", "menuitem");
+      action.textContent = status === "confirmed" ? "Confirm appointment"
+        : status === "waiting" ? "Mark as waiting"
+          : status === "completed" ? "Mark as completed"
+            : "Cancel appointment";
+      menu.appendChild(action);
+    });
+
+  row.appendChild(menu);
+  menu.querySelector("button")?.focus();
+}
+
+mainContent.addEventListener("click", event => {
+  const menuButton = event.target.closest(".more-button");
+  if (menuButton) {
+    event.stopPropagation();
+    openAppointmentMenu(menuButton);
+    return;
+  }
+
+  const action = event.target.closest(".appointment-action");
+  if (action) {
+    const row = action.closest(".appointment-row");
+    const status = action.dataset.status;
+    if (!row || !statusNames[status]) return;
+
+    const id = appointmentId(row);
+    const patientName = row.querySelector(".patient-info strong")?.textContent.trim() || "Patient";
+    appointmentStatuses.set(id, status);
+    mainContent.querySelectorAll(".appointment-row").forEach(candidate => {
+      if (appointmentId(candidate) === id) applyAppointmentStatus(candidate, status);
+    });
+    closeAppointmentMenus();
+
+    const activeFilter = document.querySelector("#appointmentFilters .filter-button.active")?.dataset.filter;
+    if (activeFilter && activeFilter !== "all") {
+      mainContent.querySelectorAll(".appointment-row").forEach(candidate => {
+        candidate.style.display = candidate.dataset.status === activeFilter ? "grid" : "none";
+      });
+    }
+
+    showToast(`Appointment ${status}`, `${patientName}'s appointment is now ${statusNames[status].toLowerCase()}.`);
+    return;
+  }
+
+  if (!event.target.closest(".appointment-menu")) closeAppointmentMenus();
+});
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".appointment-row")) closeAppointmentMenus();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeAppointmentMenus();
+});
+
 const dashboardTemplate = mainContent.innerHTML;
 
 function bindDashboardActions() {
@@ -119,15 +232,16 @@ function appointmentsView() {
         <button class="filter-button active" data-filter="all">All</button>
         <button class="filter-button" data-filter="confirmed">Confirmed</button>
         <button class="filter-button" data-filter="waiting">Waiting</button>
+        <button class="filter-button" data-filter="completed">Completed</button>
         <button class="filter-button" data-filter="cancelled">Cancelled</button>
       </div>
     </div>
     <section class="panel table-panel">
       <div class="appointment-list" id="appointmentPageList">
         ${document.querySelectorAll(".appointment-row").length ? Array.from(document.querySelectorAll(".appointment-row")).map((row) => row.outerHTML).join("") : `
-          <article class="appointment-row" data-status="confirmed" data-search-item="Emma Wilson Dr. Robert Fox"><time><strong>09:00</strong><span>AM</span></time><div class="patient-avatar coral">EM</div><div class="patient-info"><strong>Emma Wilson</strong><span>General consultation</span></div><div class="doctor-info"><span>Dr. Robert Fox</span><small>Cardiology</small></div><span class="status confirmed">Confirmed</span><button class="more-button">•••</button></article>
-          <article class="appointment-row" data-status="waiting" data-search-item="James Davis Dr. Sarah Chen"><time><strong>10:30</strong><span>AM</span></time><div class="patient-avatar mint">JD</div><div class="patient-info"><strong>James Davis</strong><span>Follow-up visit</span></div><div class="doctor-info"><span>Dr. Sarah Chen</span><small>Neurology</small></div><span class="status waiting">Waiting</span><button class="more-button">•••</button></article>
-          <article class="appointment-row" data-status="confirmed" data-search-item="Olivia Lee Dr. Michael Ross"><time><strong>11:45</strong><span>AM</span></time><div class="patient-avatar lavender">OL</div><div class="patient-info"><strong>Olivia Lee</strong><span>Routine checkup</span></div><div class="doctor-info"><span>Dr. Michael Ross</span><small>General Medicine</small></div><span class="status confirmed">Confirmed</span><button class="more-button">•••</button></article>
+          <article class="appointment-row" data-status="confirmed" data-search-item="Emma Wilson Dr. Robert Fox"><time><strong>09:00</strong><span>AM</span></time><div class="patient-avatar coral">EM</div><div class="patient-info"><strong>Emma Wilson</strong><span>General consultation</span></div><div class="doctor-info"><span>Dr. Robert Fox</span><small>Cardiology</small></div><span class="status confirmed">Confirmed</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
+          <article class="appointment-row" data-status="waiting" data-search-item="James Davis Dr. Sarah Chen"><time><strong>10:30</strong><span>AM</span></time><div class="patient-avatar mint">JD</div><div class="patient-info"><strong>James Davis</strong><span>Follow-up visit</span></div><div class="doctor-info"><span>Dr. Sarah Chen</span><small>Neurology</small></div><span class="status waiting">Waiting</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
+          <article class="appointment-row" data-status="confirmed" data-search-item="Olivia Lee Dr. Michael Ross"><time><strong>11:45</strong><span>AM</span></time><div class="patient-avatar lavender">OL</div><div class="patient-info"><strong>Olivia Lee</strong><span>Routine checkup</span></div><div class="doctor-info"><span>Dr. Michael Ross</span><small>General Medicine</small></div><span class="status confirmed">Confirmed</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
         `}
       </div>
     </section>`;
@@ -257,6 +371,11 @@ function renderView(view) {
   if (view === "doctors") mainContent.innerHTML = doctorsView();
   if (view === "messages") mainContent.innerHTML = messagesView();
   if (view === "settings") mainContent.innerHTML = settingsView();
+  mainContent.querySelectorAll(".appointment-row").forEach(row => {
+    const id = appointmentId(row);
+    row.dataset.appointmentId = id;
+    applyAppointmentStatus(row, appointmentStatuses.get(id) || row.dataset.status || "confirmed");
+  });
   sidebar.classList.remove("open");
   bindRenderedView(view);
 }
