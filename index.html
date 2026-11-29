@@ -173,16 +173,23 @@
         <aside class="right-column">
           <section class="panel overview-panel">
             <div class="panel-header compact">
-              <h2>Today's overview</h2>
-              <button class="period-button" id="periodButton">Today <span>⌄</span></button>
+              <h2 id="overviewTitle">Today's overview</h2>
+              <div class="period-control">
+                <button class="period-button" id="periodButton" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose overview date range">Today <span>⌄</span></button>
+                <div class="period-menu" id="periodMenu" role="listbox" aria-label="Overview date range" hidden>
+                  <button type="button" role="option" aria-selected="true" data-period="today">Today</button>
+                  <button type="button" role="option" aria-selected="false" data-period="week">This week</button>
+                  <button type="button" role="option" aria-selected="false" data-period="month">This month</button>
+                </div>
+              </div>
             </div>
             <div class="donut-wrap">
-              <div class="donut"><div><strong>24</strong><span>Appointments</span></div></div>
+              <div class="donut" id="overviewDonut"><div><strong id="overviewTotal">24</strong><span>Appointments</span></div></div>
             </div>
-            <div class="legend">
-              <div><span class="legend-dot completed"></span><span>Completed</span><strong>18</strong></div>
-              <div><span class="legend-dot scheduled"></span><span>Scheduled</span><strong>12</strong></div>
-              <div><span class="legend-dot cancelled"></span><span>Cancelled</span><strong>3</strong></div>
+            <div class="legend" id="overviewLegend">
+              <div><span class="legend-dot completed"></span><span>Completed</span><strong data-overview-count="completed">18</strong></div>
+              <div><span class="legend-dot scheduled"></span><span>Scheduled</span><strong data-overview-count="scheduled">3</strong></div>
+              <div><span class="legend-dot cancelled"></span><span>Cancelled</span><strong data-overview-count="cancelled">3</strong></div>
             </div>
           </section>
 
@@ -258,6 +265,6 @@
   </div>
 
   <div class="toast" id="toast"><span class="toast-icon">✓</span><div><strong>Appointment booked</strong><p>The appointment was added successfully.</p></div></div>
-  <script src="script.js?v=20261129-add-doctor-v2"></script>
+  <script src="script.js?v=20261129-overview-range"></script>
 </body>
 </html>

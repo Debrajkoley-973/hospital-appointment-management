@@ -330,10 +330,7 @@ function bindDashboardActions() {
   const bookButton = document.getElementById("bookAppointmentBtn");
   if (bookButton) bookButton.addEventListener("click", openModal);
 
-  const periodButton = document.getElementById("periodButton");
-  if (periodButton) periodButton.addEventListener("click", () => {
-    showToast("Overview period", "The overview is set to today.");
-  });
+  bindOverviewPeriod();
 
   const viewAllButton = document.getElementById("viewAllBtn");
   if (viewAllButton) viewAllButton.addEventListener("click", () => {
@@ -348,6 +345,59 @@ function bindDashboardActions() {
   document.getElementById("todayDate").textContent = formattedDate.toUpperCase();
   const appointmentDate = document.getElementById("appointmentDate");
   if (appointmentDate) appointmentDate.textContent = formattedDate;
+}
+
+const overviewPeriods = {
+  today: { label: "Today", title: "Today's overview", total: 24, completed: 18, scheduled: 3, cancelled: 3 },
+  week: { label: "This week", title: "This week's overview", total: 126, completed: 88, scheduled: 30, cancelled: 8 },
+  month: { label: "This month", title: "This month's overview", total: 482, completed: 351, scheduled: 103, cancelled: 28 }
+};
+let selectedOverviewPeriod = "today";
+
+function setOverviewPeriod(period) {
+  const data = overviewPeriods[period];
+  if (!data) return;
+  selectedOverviewPeriod = period;
+
+  document.getElementById("periodButton").innerHTML = `${data.label} <span>⌄</span>`;
+  document.getElementById("overviewTitle").textContent = data.title;
+  document.getElementById("overviewTotal").textContent = data.total;
+  Object.entries(data).forEach(([key, value]) => {
+    const count = document.querySelector(`[data-overview-count="${key}"]`);
+    if (count) count.textContent = value;
+  });
+
+  const completedEnd = data.completed / data.total * 100;
+  const scheduledEnd = completedEnd + data.scheduled / data.total * 100;
+  document.getElementById("overviewDonut").style.background =
+    `conic-gradient(#54bba0 0 ${completedEnd}%, #6688e8 ${completedEnd}% ${scheduledEnd}%, #aeb8ce ${scheduledEnd}% 100%)`;
+
+  document.querySelectorAll("#periodMenu [data-period]").forEach(option => {
+    option.setAttribute("aria-selected", String(option.dataset.period === period));
+  });
+}
+
+function bindOverviewPeriod() {
+  const button = document.getElementById("periodButton");
+  const menu = document.getElementById("periodMenu");
+  if (!button || !menu) return;
+  setOverviewPeriod(selectedOverviewPeriod);
+
+  button.addEventListener("click", () => {
+    const isOpen = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!isOpen));
+    menu.hidden = isOpen;
+    if (!isOpen) menu.querySelector('[aria-selected="true"]')?.focus();
+  });
+
+  menu.querySelectorAll("[data-period]").forEach(option => {
+    option.addEventListener("click", () => {
+      setOverviewPeriod(option.dataset.period);
+      menu.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      button.focus();
+    });
+  });
 }
 
 function appointmentsView() {
@@ -510,6 +560,7 @@ function renderView(view) {
 document.querySelectorAll(".nav-item[data-view]").forEach((item) => {
   item.addEventListener("click", () => renderView(item.dataset.view));
 });
+bindOverviewPeriod();
 
 document.getElementById("menuToggle").addEventListener("click", () => {
   sidebar.classList.toggle("open");
@@ -549,4 +600,20 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
   if (event.key === "Escape" && doctorModal.classList.contains("open")) closeDoctorModal();
+  const periodMenu = document.getElementById("periodMenu");
+  if (event.key === "Escape" && periodMenu && !periodMenu.hidden) {
+    periodMenu.hidden = true;
+    document.getElementById("periodButton").setAttribute("aria-expanded", "false");
+    document.getElementById("periodButton").focus();
+  }
+});
+
+document.addEventListener("click", event => {
+  if (event.target.closest(".period-control")) return;
+  const periodMenu = document.getElementById("periodMenu");
+  const periodButton = document.getElementById("periodButton");
+  if (periodMenu && periodButton) {
+    periodMenu.hidden = true;
+    periodButton.setAttribute("aria-expanded", "false");
+  }
 });
