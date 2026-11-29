@@ -1,5 +1,7 @@
 const modal = document.getElementById("appointmentModal");
 const form = document.getElementById("appointmentForm");
+const doctorModal = document.getElementById("doctorModal");
+const doctorForm = document.getElementById("doctorForm");
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
@@ -48,6 +50,19 @@ function closeModal() {
   form.reset();
 }
 
+function openDoctorModal() {
+  doctorForm.reset();
+  doctorModal.classList.add("open");
+  doctorModal.setAttribute("aria-hidden", "false");
+  setTimeout(() => doctorForm.elements.name.focus(), 100);
+}
+
+function closeDoctorModal() {
+  doctorModal.classList.remove("open");
+  doctorModal.setAttribute("aria-hidden", "true");
+  doctorForm.reset();
+}
+
 function showToast(title, message) {
   toast.querySelector("strong").textContent = title;
   toast.querySelector("p").textContent = message;
@@ -55,11 +70,26 @@ function showToast(title, message) {
   window.setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
 document.getElementById("bookAppointmentBtn").addEventListener("click", openModal);
 document.getElementById("modalClose").addEventListener("click", closeModal);
 document.getElementById("cancelModal").addEventListener("click", closeModal);
 modal.addEventListener("click", (event) => {
   if (event.target === modal) closeModal();
+});
+document.getElementById("doctorModalClose").addEventListener("click", closeDoctorModal);
+document.getElementById("cancelDoctorModal").addEventListener("click", closeDoctorModal);
+doctorModal.addEventListener("click", event => {
+  if (event.target === doctorModal) closeDoctorModal();
 });
 
 form.addEventListener("submit", (event) => {
@@ -105,6 +135,83 @@ form.addEventListener("submit", (event) => {
 });
 
 const mainContent = document.getElementById("mainContent");
+const defaultDoctors = [
+  { name: "Dr. Robert Fox", specialty: "Cardiology", appointments: "12", rating: "4.9", avatar: "coral", email: "", phone: "" },
+  { name: "Dr. Sarah Chen", specialty: "Neurology", appointments: "9", rating: "4.8", avatar: "mint", email: "", phone: "" },
+  { name: "Dr. Michael Ross", specialty: "General Medicine", appointments: "15", rating: "4.7", avatar: "lavender", email: "", phone: "" },
+  { name: "Dr. Anna Clark", specialty: "Dental Care", appointments: "8", rating: "4.9", avatar: "blue-avatar", email: "", phone: "" }
+];
+
+function readDoctors() {
+  try {
+    const saved = localStorage.getItem("medicare-doctors");
+    if (!saved) return [...defaultDoctors];
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed) || parsed.some(doctor =>
+      typeof doctor.name !== "string" ||
+      typeof doctor.specialty !== "string"
+    )) {
+      throw new Error("Saved doctor records have an invalid format.");
+    }
+    return parsed.map(doctor => ({ ...doctor, email: doctor.email || "", phone: doctor.phone || "" }));
+  } catch (error) {
+    showToast("Could not load doctors", error.message);
+    return [...defaultDoctors];
+  }
+}
+
+const doctorsData = readDoctors();
+const doctorAvatarClasses = ["coral", "mint", "lavender", "blue-avatar", "yellow"];
+doctorsData.forEach(doctor => {
+  if (![...form.elements.doctor.options].some(option => option.value === doctor.name)) {
+    form.elements.doctor.add(new Option(doctor.name, doctor.name));
+  }
+});
+
+doctorForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const data = new FormData(doctorForm);
+  const name = data.get("name").trim();
+  const specialty = data.get("specialty").trim();
+  const email = data.get("email").trim().toLowerCase();
+  const phone = data.get("phone").trim();
+
+  if (doctorsData.some(doctor =>
+    doctor.name.toLowerCase() === name.toLowerCase() ||
+    (doctor.email && doctor.email.toLowerCase() === email)
+  )) {
+    showToast("Doctor already exists", "A doctor with this name or email is already in the directory.");
+    return;
+  }
+
+  const doctor = {
+    name,
+    specialty,
+    email,
+    phone,
+    appointments: "0",
+    rating: "",
+    avatar: doctorAvatarClasses[doctorsData.length % doctorAvatarClasses.length]
+  };
+
+  try {
+    localStorage.setItem("medicare-doctors", JSON.stringify([...doctorsData, doctor]));
+  } catch (error) {
+    showToast("Could not save doctor", error.message || "Browser storage is unavailable.");
+    return;
+  }
+
+  doctorsData.push(doctor);
+  const appointmentDoctor = form.elements.doctor;
+  if (![...appointmentDoctor.options].some(option => option.value === name)) {
+    appointmentDoctor.add(new Option(name, name));
+  }
+
+  closeDoctorModal();
+  renderView("doctors");
+  showToast("Doctor added", `${name} is now in the doctor directory.`);
+});
+
 const appointmentStatuses = new Map();
 const statusNames = {
   confirmed: "Confirmed",
@@ -294,22 +401,19 @@ function patientsView() {
 }
 
 function doctorsView() {
-  const doctors = [
-    ["RF","Dr. Robert Fox","Cardiology","12","4.9","coral"],
-    ["SC","Dr. Sarah Chen","Neurology","9","4.8","mint"],
-    ["MR","Dr. Michael Ross","General Medicine","15","4.7","lavender"],
-    ["AC","Dr. Anna Clark","Dental Care","8","4.9","blue-avatar"]
-  ];
   return `
     <div class="page-heading"><div><p class="eyebrow">MEDICAL STAFF</p><h1>Doctors</h1></div><button class="primary-button" id="addDoctorBtn"><span>+</span> Add Doctor</button></div>
     <div class="view-toolbar"><div><h2>Available doctors</h2><p>Specialists and schedules</p></div></div>
     <div class="directory-grid">
-      ${doctors.map(d => `
-        <article class="directory-card" data-search-item="${d.join(" ").toLowerCase()}">
-          <div class="directory-card-head"><div class="patient-avatar ${d[5]}">${d[0]}</div><div><strong>${d[1]}</strong><small>${d[2]}</small></div></div>
-          <div class="directory-meta"><div><span>Appointments today</span><strong>${d[3]}</strong></div><div><span>Patient rating</span><strong>★ ${d[4]}</strong></div></div>
-          <div class="card-actions"><button data-doctor="${d[1]}">View schedule</button><button class="primary" data-book-doctor="${d[1]}">Book visit</button></div>
-        </article>`).join("")}
+      ${doctorsData.map(doctor => {
+        const initials = doctor.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+        return `
+        <article class="directory-card" data-search-item="${escapeHtml(`${doctor.name} ${doctor.specialty} ${doctor.email || ""} ${doctor.phone || ""}`.toLowerCase())}">
+          <div class="directory-card-head"><div class="patient-avatar ${doctorAvatarClasses.includes(doctor.avatar) ? doctor.avatar : "blue-avatar"}">${escapeHtml(initials)}</div><div><strong>${escapeHtml(doctor.name)}</strong><small>${escapeHtml(doctor.specialty)}</small></div></div>
+          <div class="directory-meta"><div><span>Appointments today</span><strong>${escapeHtml(doctor.appointments || "0")}</strong></div><div><span>Patient rating</span><strong>${doctor.rating ? `★ ${escapeHtml(doctor.rating)}` : "New doctor"}</strong></div></div>
+          <div class="card-actions"><button data-doctor="${escapeHtml(doctor.name)}">View schedule</button><button class="primary" data-book-doctor="${escapeHtml(doctor.name)}">Book visit</button></div>
+        </article>`;
+      }).join("")}
     </div>`;
 }
 
@@ -360,7 +464,7 @@ function bindRenderedView(view) {
       showToast("Patient profile", `Opening ${button.dataset.patient}'s profile.`);
     }));
   } else if (view === "doctors") {
-    document.getElementById("addDoctorBtn").addEventListener("click", () => showToast("Add doctor", "Doctor registration form opened."));
+    document.getElementById("addDoctorBtn").addEventListener("click", openDoctorModal);
     document.querySelectorAll("[data-book-doctor]").forEach(button => button.addEventListener("click", () => openModal()));
     document.querySelectorAll("[data-doctor]").forEach(button => button.addEventListener("click", () => showToast("Doctor schedule", `Showing ${button.dataset.doctor}'s schedule.`)));
   } else if (view === "messages") {
@@ -444,4 +548,5 @@ document.addEventListener("keydown", (event) => {
     document.getElementById("globalSearch").focus();
   }
   if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
+  if (event.key === "Escape" && doctorModal.classList.contains("open")) closeDoctorModal();
 });

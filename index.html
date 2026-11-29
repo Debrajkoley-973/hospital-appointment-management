@@ -230,7 +230,34 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="doctorModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="doctorModalTitle">
+      <div class="modal-header">
+        <div><p class="eyebrow">MEDICAL STAFF</p><h2 id="doctorModalTitle">Add a doctor</h2></div>
+        <button class="modal-close" id="doctorModalClose" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <form id="doctorForm">
+        <div class="form-grid">
+          <label>Doctor's name<input name="name" type="text" placeholder="e.g. Dr. Alex Morgan" required maxlength="80"></label>
+          <label>Specialty
+            <select name="specialty" required>
+              <option value="">Select specialty</option>
+              <option>Cardiology</option><option>Neurology</option><option>General Medicine</option>
+              <option>Dental Care</option><option>Pediatrics</option><option>Orthopedics</option><option>Other</option>
+            </select>
+          </label>
+          <label>Email address<input name="email" type="email" placeholder="doctor@hospital.com" required></label>
+          <label>Phone number<input name="phone" type="tel" placeholder="+91 98765 43210" required></label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="cancel-button" id="cancelDoctorModal">Cancel</button>
+          <button type="submit" class="primary-button">Add doctor</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="toast" id="toast"><span class="toast-icon">✓</span><div><strong>Appointment booked</strong><p>The appointment was added successfully.</p></div></div>
-  <script src="script.js?v=20261129-greeting-only"></script>
+  <script src="script.js?v=20261129-add-doctor-v2"></script>
 </body>
 </html>
