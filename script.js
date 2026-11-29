@@ -28,7 +28,7 @@ function updateGreeting() {
         : "Good evening";
 
   const greetingTitle = document.getElementById("greetingTitle");
-  if (greetingTitle) greetingTitle.textContent = `${greeting}, Sarah`;
+  if (greetingTitle) greetingTitle.textContent = greeting;
 }
 
 updateGreeting();
