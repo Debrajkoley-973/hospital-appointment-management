@@ -264,7 +264,21 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="patientProfileModal" aria-hidden="true">
+    <section class="modal patient-profile-modal" role="dialog" aria-modal="true" aria-labelledby="patientProfileTitle">
+      <div class="modal-header">
+        <div><p class="eyebrow">PATIENT RECORD</p><h2 id="patientProfileTitle">Patient profile</h2></div>
+        <button class="modal-close" id="patientProfileClose" type="button" aria-label="Close patient profile">×</button>
+      </div>
+      <div class="patient-profile-body" id="patientProfileBody"></div>
+      <div class="modal-actions patient-profile-actions">
+        <button class="cancel-button" id="patientProfileDone" type="button">Close</button>
+        <button class="primary-button" id="patientProfileBook" type="button">Book appointment</button>
+      </div>
+    </section>
+  </div>
+
   <div class="toast" id="toast"><span class="toast-icon">✓</span><div><strong>Appointment booked</strong><p>The appointment was added successfully.</p></div></div>
-  <script src="script.js?v=20261129-overview-range"></script>
+  <script src="script.js?v=20261129-patient-profile"></script>
 </body>
 </html>

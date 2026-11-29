@@ -5,6 +5,15 @@ const doctorForm = document.getElementById("doctorForm");
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
+const patientRecords = [
+  { name: "Emma Wilson", initials: "EW", age: "38", specialty: "Cardiology", lastVisit: "28 Nov 2026", phone: "+1 555 014 018", status: "Active", avatar: "coral" },
+  { name: "James Davis", initials: "JD", age: "45", specialty: "Neurology", lastVisit: "27 Nov 2026", phone: "+1 555 014 024", status: "Waiting", avatar: "mint" },
+  { name: "Olivia Lee", initials: "OL", age: "32", specialty: "General Medicine", lastVisit: "24 Nov 2026", phone: "+1 555 014 031", status: "Active", avatar: "lavender" },
+  { name: "William Brown", initials: "WB", age: "52", specialty: "Dental Care", lastVisit: "22 Nov 2026", phone: "+1 555 014 077", status: "Inactive", avatar: "blue-avatar" },
+  { name: "Sophia Allen", initials: "SA", age: "29", specialty: "Neurology", lastVisit: "20 Nov 2026", phone: "+1 555 014 092", status: "Active", avatar: "yellow" }
+];
+const appointmentRecords = [];
+
 const today = new Date();
 const formattedDate = today.toLocaleDateString("en-US", {
   weekday: "long",
@@ -63,6 +72,93 @@ function closeDoctorModal() {
   doctorForm.reset();
 }
 
+function closePatientProfile() {
+  const patientProfileModal = document.getElementById("patientProfileModal");
+  patientProfileModal.classList.remove("open");
+  patientProfileModal.setAttribute("aria-hidden", "true");
+}
+
+function openPatientProfile(patientName) {
+  const patient = patientRecords.find(record => record.name === patientName);
+  if (!patient) {
+    showToast("Patient not found", "This patient is no longer in the directory.");
+    return;
+  }
+
+  const modal = document.getElementById("patientProfileModal");
+  const body = document.getElementById("patientProfileBody");
+  const appointments = appointmentRecords.filter(appointment => appointment.patient === patient.name);
+
+  body.replaceChildren();
+
+  const identity = document.createElement("div");
+  identity.className = "patient-profile-identity";
+  identity.innerHTML = `<div class="patient-avatar ${patient.avatar}">${escapeHtml(patient.initials)}</div>`;
+  const identityText = document.createElement("div");
+  const name = document.createElement("h3");
+  name.textContent = patient.name;
+  const specialty = document.createElement("p");
+  specialty.textContent = patient.specialty;
+  identityText.append(name, specialty);
+  identity.append(identityText);
+  body.append(identity);
+
+  const details = document.createElement("div");
+  details.className = "patient-profile-details";
+  [
+    ["Age", `${patient.age} years`],
+    ["Phone", patient.phone],
+    ["Primary department", patient.specialty],
+    ["Last visit", patient.lastVisit],
+    ["Patient status", patient.status]
+  ].forEach(([label, value]) => {
+    const item = document.createElement("div");
+    const term = document.createElement("span");
+    term.textContent = label;
+    const detail = document.createElement("strong");
+    detail.textContent = value;
+    item.append(term, detail);
+    details.append(item);
+  });
+  body.append(details);
+
+  const historyTitle = document.createElement("h3");
+  historyTitle.className = "profile-history-title";
+  historyTitle.textContent = "Appointments";
+  body.append(historyTitle);
+
+  if (appointments.length) {
+    const history = document.createElement("div");
+    history.className = "profile-appointment-history";
+    appointments.forEach(appointment => {
+      const item = document.createElement("div");
+      item.className = "profile-history-item";
+      const description = document.createElement("div");
+      const visitType = document.createElement("strong");
+      visitType.textContent = appointment.visitType;
+      const doctor = document.createElement("span");
+      doctor.textContent = appointment.doctor;
+      description.append(visitType, doctor);
+      const status = document.createElement("span");
+      status.className = `status ${appointment.status}`;
+      status.textContent = statusNames[appointment.status] || "Confirmed";
+      item.append(description, status);
+      history.append(item);
+    });
+    body.append(history);
+  } else {
+    const emptyHistory = document.createElement("p");
+    emptyHistory.className = "profile-empty-history";
+    emptyHistory.textContent = "No appointments are listed for this patient.";
+    body.append(emptyHistory);
+  }
+
+  modal.dataset.patientName = patient.name;
+  document.getElementById("patientProfileTitle").textContent = `${patient.name}'s profile`;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+}
+
 function showToast(title, message) {
   toast.querySelector("strong").textContent = title;
   toast.querySelector("p").textContent = message;
@@ -90,6 +186,30 @@ document.getElementById("doctorModalClose").addEventListener("click", closeDocto
 document.getElementById("cancelDoctorModal").addEventListener("click", closeDoctorModal);
 doctorModal.addEventListener("click", event => {
   if (event.target === doctorModal) closeDoctorModal();
+});
+document.getElementById("patientProfileClose").addEventListener("click", closePatientProfile);
+document.getElementById("patientProfileDone").addEventListener("click", closePatientProfile);
+document.getElementById("patientProfileModal").addEventListener("click", event => {
+  if (event.target.id === "patientProfileModal") closePatientProfile();
+});
+document.getElementById("patientProfileBook").addEventListener("click", () => {
+  const patient = patientRecords.find(record =>
+    record.name === document.getElementById("patientProfileModal").dataset.patientName
+  );
+  if (!patient) return;
+
+  closePatientProfile();
+  form.reset();
+  form.elements.patient.value = patient.name;
+  form.elements.phone.value = patient.phone;
+  if ([...form.elements.department.options].some(option => option.value === patient.specialty)) {
+    form.elements.department.value = patient.specialty;
+  }
+  const doctor = doctorsData.find(record => record.specialty === patient.specialty);
+  if (doctor && [...form.elements.doctor.options].some(option => option.value === doctor.name)) {
+    form.elements.doctor.value = doctor.name;
+  }
+  openModal();
 });
 
 form.addEventListener("submit", (event) => {
@@ -124,6 +244,13 @@ form.addEventListener("submit", (event) => {
     <button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button>
   `;
   row.dataset.appointmentId = `${patientName}|${hourText}:${minuteText}`;
+  appointmentRecords.push({
+    id: row.dataset.appointmentId,
+    patient: patientName,
+    visitType: `${department} appointment`,
+    doctor,
+    status: "confirmed"
+  });
   const appointmentList = document.getElementById("appointmentList") || document.getElementById("appointmentPageList");
   if (appointmentList) appointmentList.prepend(row);
   appointmentStatuses.set(row.dataset.appointmentId, "confirmed");
@@ -240,6 +367,13 @@ mainContent.querySelectorAll(".appointment-row").forEach(row => {
   const id = appointmentId(row);
   row.dataset.appointmentId = id;
   appointmentStatuses.set(id, row.dataset.status || "confirmed");
+  appointmentRecords.push({
+    id,
+    patient: row.querySelector(".patient-info strong")?.textContent.trim() || "",
+    visitType: row.querySelector(".patient-info span")?.textContent.trim() || "Appointment",
+    doctor: row.querySelector(".doctor-info span")?.textContent.trim() || "Doctor not specified",
+    status: row.dataset.status || "confirmed"
+  });
 });
 
 function closeAppointmentMenus() {
@@ -296,6 +430,9 @@ mainContent.addEventListener("click", event => {
     const id = appointmentId(row);
     const patientName = row.querySelector(".patient-info strong")?.textContent.trim() || "Patient";
     appointmentStatuses.set(id, status);
+    appointmentRecords.forEach(appointment => {
+      if (appointment.id === id) appointment.status = status;
+    });
     mainContent.querySelectorAll(".appointment-row").forEach(candidate => {
       if (appointmentId(candidate) === id) applyAppointmentStatus(candidate, status);
     });
@@ -433,18 +570,12 @@ function patientsView() {
       <div><p class="eyebrow">PATIENT DIRECTORY</p><h1>Patients</h1></div>
       <button class="primary-button" id="addPatientBtn"><span>+</span> Add Patient</button>
     </div>
-    <div class="view-toolbar"><div><h2>Registered patients</h2><p>8 active patients in the directory</p></div></div>
+    <div class="view-toolbar"><div><h2>Registered patients</h2><p>${patientRecords.length} patients in the directory</p></div></div>
     <section class="panel table-panel">
       <table class="directory-table">
         <thead><tr><th>Patient</th><th>Age</th><th>Last visit</th><th>Phone</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          ${[
-            ["Emma Wilson","EW","38","Cardiology","28 Nov 2026","+1 555 014 018","Active","coral"],
-            ["James Davis","JD","45","Neurology","27 Nov 2026","+1 555 014 024","Waiting","mint"],
-            ["Olivia Lee","OL","32","General Medicine","24 Nov 2026","+1 555 014 031","Active","lavender"],
-            ["William Brown","WB","52","Dental Care","22 Nov 2026","+1 555 014 077","Inactive","blue-avatar"],
-            ["Sophia Allen","SA","29","Neurology","20 Nov 2026","+1 555 014 092","Active","yellow"]
-          ].map(p => `<tr data-search-item="${p.join(" ").toLowerCase()}"><td><div class="table-patient"><div class="patient-avatar ${p[7]}">${p[1]}</div><div><strong>${p[0]}</strong><small>${p[3]}</small></div></div></td><td>${p[2]}</td><td>${p[4]}</td><td>${p[5]}</td><td><span class="status ${p[6] === "Active" ? "confirmed" : p[6] === "Waiting" ? "waiting" : "cancelled"}">${p[6]}</span></td><td><button class="table-action" data-patient="${p[0]}">View profile</button></td></tr>`).join("")}
+          ${patientRecords.map(p => `<tr data-search-item="${escapeHtml(`${p.name} ${p.age} ${p.specialty} ${p.lastVisit} ${p.phone} ${p.status}`.toLowerCase())}"><td><div class="table-patient"><div class="patient-avatar ${p.avatar}">${p.initials}</div><div><strong>${p.name}</strong><small>${p.specialty}</small></div></div></td><td>${p.age}</td><td>${p.lastVisit}</td><td>${p.phone}</td><td><span class="status ${p.status === "Active" ? "confirmed" : p.status === "Waiting" ? "waiting" : "cancelled"}">${p.status}</span></td><td><button class="table-action" data-patient="${escapeHtml(p.name)}">View profile</button></td></tr>`).join("")}
         </tbody>
       </table>
     </section>`;
@@ -511,7 +642,7 @@ function bindRenderedView(view) {
   } else if (view === "patients") {
     document.getElementById("addPatientBtn").addEventListener("click", openModal);
     document.querySelectorAll("[data-patient]").forEach(button => button.addEventListener("click", () => {
-      showToast("Patient profile", `Opening ${button.dataset.patient}'s profile.`);
+      openPatientProfile(button.dataset.patient);
     }));
   } else if (view === "doctors") {
     document.getElementById("addDoctorBtn").addEventListener("click", openDoctorModal);
@@ -600,6 +731,7 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape" && modal.classList.contains("open")) closeModal();
   if (event.key === "Escape" && doctorModal.classList.contains("open")) closeDoctorModal();
+  if (event.key === "Escape" && document.getElementById("patientProfileModal").classList.contains("open")) closePatientProfile();
   const periodMenu = document.getElementById("periodMenu");
   if (event.key === "Escape" && periodMenu && !periodMenu.hidden) {
     periodMenu.hidden = true;

@@ -203,6 +203,23 @@ button { cursor: pointer; }
 .modal input:focus, .modal select:focus, .modal textarea:focus { border-color: #88a2ef; box-shadow: 0 0 0 3px #edf2ff; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 5px; }
 .cancel-button { height: 44px; padding: 0 16px; border: 1px solid #e5e8ef; background: white; border-radius: 8px; color: #747b8a; font-size: 12px; font-weight: 700; }
+.patient-profile-modal { width: min(560px, 100%); }
+.patient-profile-body { padding: 22px 24px 8px; }
+.patient-profile-identity { display: flex; align-items: center; gap: 13px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.patient-profile-identity .patient-avatar { width: 52px; height: 52px; font-size: 13px; }
+.patient-profile-identity h3 { margin: 0; font: 800 17px "Manrope", sans-serif; }
+.patient-profile-identity p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+.patient-profile-details { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 18px 0; }
+.patient-profile-details div { display: flex; flex-direction: column; gap: 5px; }
+.patient-profile-details span, .profile-history-item div span, .profile-empty-history { color: var(--muted); font-size: 10px; }
+.patient-profile-details strong { font-size: 12px; }
+.profile-history-title { margin: 2px 0 10px; font: 800 13px "Manrope", sans-serif; }
+.profile-appointment-history { border-top: 1px solid var(--line); }
+.profile-history-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.profile-history-item div { display: flex; flex-direction: column; gap: 4px; }
+.profile-history-item div strong { font-size: 11px; }
+.profile-empty-history { margin: 0 0 12px; }
+.patient-profile-actions { padding: 14px 24px 22px; }
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; min-width: 300px; background: white; border: 1px solid #edf0f5; border-radius: 10px; box-shadow: 0 14px 40px rgba(30,38,64,.14); padding: 13px 16px; display: flex; align-items: center; gap: 11px; transform: translateY(110px); opacity: 0; transition: .3s ease; }
 .toast.show { transform: translateY(0); opacity: 1; }
 .toast-icon { width: 32px; height: 32px; border-radius: 50%; background: #e8f7f1; color: #45a886; display: grid; place-items: center; font-weight: 800; }
@@ -246,6 +263,9 @@ button { cursor: pointer; }
   .form-grid { grid-template-columns: 1fr; gap: 0; }
   .modal-header { padding: 0 18px; }
   .modal form { padding: 18px; }
+  .patient-profile-body { padding: 18px 18px 6px; }
+  .patient-profile-actions { padding: 12px 18px 18px; }
+  .patient-profile-details { gap: 13px; }
   .toast { left: 18px; right: 18px; min-width: 0; }
 }
 
