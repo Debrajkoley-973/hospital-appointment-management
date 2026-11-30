@@ -42,10 +42,14 @@ button { cursor: pointer; }
   margin-bottom: 28px;
 }
 .brand-mark { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(145deg, #547cff, #36b997); box-shadow: 0 5px 14px rgba(49, 120, 166, .28); }
-.brand-mark svg { width: 28px; height: 28px; overflow: visible; }
-.rod-staff, .rod-serpent { fill: none; stroke: #f7fbff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rod-staff { stroke-width: 2.2; }
-.rod-head { fill: #36b997; stroke: #f7fbff; stroke-width: 1.6; }
+.brand-mark svg { width: 32px; height: 32px; overflow: visible; }
+.caduceus-staff, .caduceus-wing, .caduceus-feather, .caduceus-serpent-left, .caduceus-serpent-right { fill: none; stroke: #f7fbff; stroke-linecap: round; stroke-linejoin: round; }
+.caduceus-staff { stroke-width: 2.1; }
+.caduceus-wing, .caduceus-serpent-left { stroke-width: 1.8; }
+.caduceus-feather { stroke: #c5f7e8; stroke-width: 1.1; }
+.caduceus-serpent-right { stroke: #c5f7e8; stroke-width: 1.8; }
+.caduceus-head-left, .caduceus-head-right { fill: #36b997; stroke: #f7fbff; stroke-width: 1.4; }
+.caduceus-head-right { fill: #547cff; }
 .brand-name { display: flex; align-items: baseline; white-space: nowrap; letter-spacing: -1.1px; }
 .brand-name-main { color: #f5f7ff; }
 .brand-name-accent { margin-left: 1px; color: #79d6bd; font-weight: 700; }
