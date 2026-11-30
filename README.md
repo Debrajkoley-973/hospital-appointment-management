@@ -6,7 +6,9 @@ A responsive hospital appointment management dashboard for viewing and booking p
 
 - Dark-themed responsive dashboard
 - Appointment booking form
-- Patient, doctor, department, date, and time selection
+- Hospital, department, doctor, date, and time selection with availability filtered by hospital
+- Patient "Find care" flow for hospitals and health centres, with concern-to-specialty matching
+- Doctor affiliations with multiple care locations
 - Live patient search
 - Appointment and visit status displays
 - Mobile navigation

@@ -5,6 +5,24 @@ const doctorForm = document.getElementById("doctorForm");
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
+const hospitals = [
+  { id: "central-city", name: "Central City Hospital", location: "Downtown" },
+  { id: "riverside", name: "Riverside Medical Center", location: "Riverside" },
+  { id: "northstar", name: "Northstar Hospital", location: "North District" },
+  { id: "lakeside", name: "Lakeside Community Hospital", location: "Lakeside" },
+  { id: "greenfield-health", name: "Greenfield Health Centre", location: "Greenfield" },
+  { id: "oakwood-health", name: "Oakwood Family Health Centre", location: "Oakwood" }
+];
+const careTypes = [
+  { specialty: "General Medicine", label: "General illness or routine checkup" },
+  { specialty: "Cardiology", label: "Heart or chest concerns" },
+  { specialty: "Neurology", label: "Headaches or nerve concerns" },
+  { specialty: "Dental Care", label: "Teeth or gum concerns" },
+  { specialty: "Pediatrics", label: "A child's health" },
+  { specialty: "Orthopedics", label: "Bone, joint, or muscle concerns" },
+  { specialty: "Other", label: "Other concern" }
+];
+
 function dateInKolkata() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -56,11 +74,24 @@ function updateGreeting() {
 updateGreeting();
 window.setInterval(updateGreeting, 60_000);
 
-function openModal() {
+function openModal(doctorName, hospitalId, department, reason) {
+  syncBookingOptions();
+  if (doctorName) {
+    const doctor = doctorsData.find(record => record.name === doctorName);
+    if (doctor) {
+      form.elements.hospital.value = hospitalId || doctor.hospitalIds[0] || "";
+      syncBookingOptions();
+      form.elements.department.value = department || doctor.specialty;
+      syncBookingOptions();
+      form.elements.doctor.value = doctor.name;
+    }
+  }
+  if (reason) form.elements.reason.value = reason;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   const dateInput = form.elements.date;
-  dateInput.value = today.toISOString().slice(0, 10);
+  dateInput.min = dateInKolkata();
+  if (!dateInput.value) dateInput.value = dateInKolkata();
   setTimeout(() => form.elements.patient.focus(), 100);
 }
 
@@ -68,6 +99,7 @@ function closeModal() {
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
   form.reset();
+  syncBookingOptions();
 }
 
 function openDoctorModal() {
@@ -81,6 +113,12 @@ function closeDoctorModal() {
   doctorModal.classList.remove("open");
   doctorModal.setAttribute("aria-hidden", "true");
   doctorForm.reset();
+}
+
+function getHospitalNames(doctor) {
+  return doctor.hospitalIds
+    .map(id => hospitals.find(hospital => hospital.id === id)?.name)
+    .filter(Boolean);
 }
 
 function closePatientProfile() {
@@ -152,7 +190,7 @@ function openDoctorSchedule(doctorName) {
       const patient = document.createElement("strong");
       patient.textContent = appointment.patient;
       const visit = document.createElement("span");
-      visit.textContent = appointment.visitType;
+      visit.textContent = `${appointment.visitType}${appointment.hospital ? ` · ${appointment.hospital}` : ""}`;
       details.append(patient, visit);
 
       const time = document.createElement("time");
@@ -229,7 +267,7 @@ function openPatientProfile(patientName) {
       item.className = "profile-history-item";
       const description = document.createElement("div");
       const visitType = document.createElement("strong");
-      visitType.textContent = appointment.visitType;
+      visitType.textContent = `${appointment.visitType}${appointment.hospital ? ` · ${appointment.hospital}` : ""}`;
       const doctor = document.createElement("span");
       doctor.textContent = appointment.doctor;
       description.append(visitType, doctor);
@@ -270,6 +308,65 @@ function escapeHtml(value) {
   })[character]);
 }
 
+function createAppointmentRow(appointment) {
+  const row = document.createElement("article");
+  row.className = "appointment-row";
+  row.dataset.status = appointment.status || "confirmed";
+  row.dataset.appointmentId = appointment.id;
+
+  const timeParts = (appointment.time || "12:00").split(":");
+  const hour24 = Number(timeParts[0]);
+  const period = appointment.period || (hour24 >= 12 ? "PM" : "AM");
+  const hour12 = hour24 % 12 || 12;
+  const time = document.createElement("time");
+  const timeLabel = document.createElement("strong");
+  timeLabel.textContent = `${String(hour12).padStart(2, "0")}:${timeParts[1] || "00"}`;
+  const timePeriod = document.createElement("span");
+  timePeriod.textContent = period;
+  time.append(timeLabel, timePeriod);
+
+  const initials = appointment.patient
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0] || "")
+    .join("")
+    .toUpperCase();
+  const avatar = document.createElement("div");
+  avatar.className = `patient-avatar ${appointment.avatar || "blue-avatar"}`;
+  avatar.textContent = initials;
+
+  const patientInfo = document.createElement("div");
+  patientInfo.className = "patient-info";
+  const patientName = document.createElement("strong");
+  patientName.textContent = appointment.patient;
+  const visit = document.createElement("span");
+  visit.textContent = `${appointment.department || appointment.visitType}${appointment.hospital ? ` · ${appointment.hospital}` : ""}`;
+  patientInfo.append(patientName, visit);
+
+  const doctorInfo = document.createElement("div");
+  doctorInfo.className = "doctor-info";
+  const doctorName = document.createElement("span");
+  doctorName.textContent = appointment.doctor;
+  const department = document.createElement("small");
+  department.textContent = appointment.department || "";
+  doctorInfo.append(doctorName, department);
+
+  const status = document.createElement("span");
+  status.className = `status ${appointment.status || "confirmed"}`;
+  status.textContent = statusNames[appointment.status] || "Confirmed";
+
+  const actions = document.createElement("button");
+  actions.className = "more-button";
+  actions.type = "button";
+  actions.setAttribute("aria-label", "Appointment actions");
+  actions.setAttribute("aria-haspopup", "menu");
+  actions.setAttribute("aria-expanded", "false");
+  actions.textContent = "•••";
+
+  row.append(time, avatar, patientInfo, doctorInfo, status, actions);
+  return row;
+}
+
 document.getElementById("bookAppointmentBtn").addEventListener("click", openModal);
 document.getElementById("modalClose").addEventListener("click", closeModal);
 document.getElementById("cancelModal").addEventListener("click", closeModal);
@@ -299,13 +396,15 @@ document.getElementById("patientProfileBook").addEventListener("click", () => {
 
   closePatientProfile();
   form.reset();
+  syncBookingOptions();
   form.elements.patient.value = patient.name;
   form.elements.phone.value = patient.phone;
-  if ([...form.elements.department.options].some(option => option.value === patient.specialty)) {
-    form.elements.department.value = patient.specialty;
-  }
   const doctor = doctorsData.find(record => record.specialty === patient.specialty);
-  if (doctor && [...form.elements.doctor.options].some(option => option.value === doctor.name)) {
+  if (doctor) {
+    form.elements.hospital.value = doctor.hospitalIds[0] || "";
+    syncBookingOptions();
+    form.elements.department.value = patient.specialty;
+    syncBookingOptions();
     form.elements.doctor.value = doctor.name;
   }
   openModal();
@@ -317,58 +416,56 @@ form.addEventListener("submit", (event) => {
   const data = new FormData(form);
   const patientName = data.get("patient").trim();
   const time = data.get("time");
+  const hospitalId = data.get("hospital");
+  const hospital = hospitals.find(record => record.id === hospitalId);
   const department = data.get("department");
   const doctor = data.get("doctor");
-  const initials = patientName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-
+  const selectedDoctor = doctorsData.find(record =>
+    record.name === doctor &&
+    record.specialty === department &&
+    record.hospitalIds.includes(hospitalId)
+  );
+  if (!hospital || !selectedDoctor) {
+    showToast("Choose an available doctor", "Select a hospital, department, and doctor before booking.");
+    syncBookingOptions();
+    return;
+  }
+  const hospitalName = hospital.name;
   const [hourText, minuteText] = time.split(":");
-  let hour = Number(hourText);
-  const period = hour >= 12 ? "PM" : "AM";
-  hour = hour % 12 || 12;
-
-  const row = document.createElement("article");
-  row.className = "appointment-row";
-  row.dataset.status = "confirmed";
-  row.innerHTML = `
-    <time><strong>${hour}:${minuteText}</strong><span>${period}</span></time>
-    <div class="patient-avatar blue-avatar">${initials}</div>
-    <div class="patient-info"><strong>${patientName}</strong><span>${department} appointment</span></div>
-    <div class="doctor-info"><span>${doctor}</span><small>${department}</small></div>
-    <span class="status confirmed">Confirmed</span>
-    <button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button>
-  `;
-  row.dataset.appointmentId = `${patientName}|${hourText}:${minuteText}`;
-  appointmentRecords.push({
-    id: row.dataset.appointmentId,
+  const period = Number(hourText) >= 12 ? "PM" : "AM";
+  const record = {
+    id: `${patientName}|${data.get("date")}|${time}|${Date.now()}`,
     patient: patientName,
-    visitType: `${department} appointment`,
+    visitType: data.get("reason").trim() || `${department} appointment`,
+    department,
     doctor,
+    hospital: hospitalName,
     status: "confirmed",
     date: data.get("date"),
     time: `${hourText}:${minuteText}`,
     period
-  });
+  };
+  appointmentRecords.push(record);
+  const row = createAppointmentRow(record);
   const appointmentList = document.getElementById("appointmentList") || document.getElementById("appointmentPageList");
   if (appointmentList) appointmentList.prepend(row);
   appointmentStatuses.set(row.dataset.appointmentId, "confirmed");
 
   const total = document.getElementById("totalAppointments");
-  total.textContent = Number(total.textContent) + 1;
+  if (total) total.textContent = initialAppointmentTotal + appointmentRecords.length - initialAppointmentRecordCount;
   closeModal();
-  showToast("Appointment booked", `${patientName} is scheduled at ${hour}:${minuteText} ${period}.`);
+  const hour12 = Number(hourText) % 12 || 12;
+  showToast("Appointment booked", `${patientName} is scheduled at ${hour12}:${minuteText} ${period} at ${hospitalName}.`);
 });
 
 const mainContent = document.getElementById("mainContent");
 const defaultDoctors = [
-  { name: "Dr. Robert Fox", specialty: "Cardiology", appointments: "12", rating: "4.9", avatar: "coral", email: "", phone: "" },
-  { name: "Dr. Sarah Chen", specialty: "Neurology", appointments: "9", rating: "4.8", avatar: "mint", email: "", phone: "" },
-  { name: "Dr. Michael Ross", specialty: "General Medicine", appointments: "15", rating: "4.7", avatar: "lavender", email: "", phone: "" },
-  { name: "Dr. Anna Clark", specialty: "Dental Care", appointments: "8", rating: "4.9", avatar: "blue-avatar", email: "", phone: "" }
+  { name: "Dr. Robert Fox", specialty: "Cardiology", appointments: "12", rating: "4.9", avatar: "coral", email: "", phone: "", hospitalIds: ["central-city", "northstar"] },
+  { name: "Dr. Sarah Chen", specialty: "Neurology", appointments: "9", rating: "4.8", avatar: "mint", email: "", phone: "", hospitalIds: ["central-city", "riverside"] },
+  { name: "Dr. Michael Ross", specialty: "General Medicine", appointments: "15", rating: "4.7", avatar: "lavender", email: "", phone: "", hospitalIds: ["riverside", "lakeside", "greenfield-health", "oakwood-health"] },
+  { name: "Dr. Anna Clark", specialty: "Dental Care", appointments: "8", rating: "4.9", avatar: "blue-avatar", email: "", phone: "", hospitalIds: ["northstar", "lakeside"] },
+  { name: "Dr. Grace Patel", specialty: "Pediatrics", appointments: "0", rating: "", avatar: "yellow", email: "", phone: "", hospitalIds: ["greenfield-health", "oakwood-health"] },
+  { name: "Dr. David Kim", specialty: "Orthopedics", appointments: "0", rating: "", avatar: "mint", email: "", phone: "", hospitalIds: ["central-city", "riverside"] }
 ];
 
 function readDoctors() {
@@ -382,7 +479,28 @@ function readDoctors() {
     )) {
       throw new Error("Saved doctor records have an invalid format.");
     }
-    return parsed.map(doctor => ({ ...doctor, email: doctor.email || "", phone: doctor.phone || "" }));
+    const savedDoctors = parsed.map(doctor => {
+      const defaultDoctor = defaultDoctors.find(record => record.name === doctor.name);
+      const savedHospitalIds = Array.isArray(doctor.hospitalIds)
+        ? doctor.hospitalIds.filter(id => hospitals.some(hospital => hospital.id === id))
+        : [];
+      const validHospitalIds = [...new Set([
+        ...savedHospitalIds,
+        ...(defaultDoctor?.hospitalIds || (Array.isArray(doctor.hospitalIds) ? [] : hospitals.map(hospital => hospital.id)))
+      ])];
+      return {
+        ...doctor,
+        email: doctor.email || "",
+        phone: doctor.phone || "",
+        hospitalIds: validHospitalIds.length ? validHospitalIds : defaultDoctor?.hospitalIds || hospitals.map(hospital => hospital.id)
+      };
+    });
+    defaultDoctors.forEach(doctor => {
+      if (!savedDoctors.some(savedDoctor => savedDoctor.name === doctor.name)) {
+        savedDoctors.push(doctor);
+      }
+    });
+    return savedDoctors;
   } catch (error) {
     showToast("Could not load doctors", error.message);
     return [...defaultDoctors];
@@ -391,17 +509,108 @@ function readDoctors() {
 
 const doctorsData = readDoctors();
 const doctorAvatarClasses = ["coral", "mint", "lavender", "blue-avatar", "yellow"];
-doctorsData.forEach(doctor => {
-  if (![...form.elements.doctor.options].some(option => option.value === doctor.name)) {
-    form.elements.doctor.add(new Option(doctor.name, doctor.name));
+
+function populateHospitalOptions(select, placeholder = "Select hospital") {
+  select.replaceChildren(new Option(placeholder, ""));
+  hospitals.forEach(hospital => {
+    select.add(new Option(`${hospital.name} — ${hospital.location}`, hospital.id));
+  });
+}
+
+function setSelectOptions(select, placeholder, options) {
+  select.replaceChildren(new Option(placeholder, ""));
+  options.forEach(value => select.add(new Option(value, value)));
+  select.disabled = options.length === 0;
+}
+
+populateHospitalOptions(form.elements.hospital);
+populateHospitalOptions(doctorForm.elements.hospital);
+
+function syncBookingOptions() {
+  const hospitalId = form.elements.hospital.value;
+  const departmentSelect = form.elements.department;
+  const doctorSelect = form.elements.doctor;
+  const selectedDepartment = departmentSelect.value;
+  const selectedDoctor = doctorSelect.value;
+  const hospitalDoctors = doctorsData.filter(doctor => doctor.hospitalIds.includes(hospitalId));
+  const departments = [...new Set(hospitalDoctors.map(doctor => doctor.specialty))];
+  setSelectOptions(
+    departmentSelect,
+    hospitalId ? (departments.length ? "Select department" : "No departments available") : "Select hospital first",
+    departments
+  );
+  if (departments.includes(selectedDepartment)) departmentSelect.value = selectedDepartment;
+
+  const department = departmentSelect.value;
+  const availableDoctors = hospitalDoctors
+    .filter(doctor => department && doctor.specialty === department)
+    .map(doctor => doctor.name);
+  setSelectOptions(
+    doctorSelect,
+    !hospitalId ? "Select hospital first"
+      : !department ? "Select department first"
+        : availableDoctors.length ? "Select doctor" : "No doctors available",
+    availableDoctors
+  );
+  if (availableDoctors.includes(selectedDoctor)) doctorSelect.value = selectedDoctor;
+}
+
+function syncPatientBookingOptions() {
+  const locationSelect = document.getElementById("careHospital");
+  if (!locationSelect) return;
+
+  const departmentSelect = document.getElementById("careDepartment");
+  const doctorSelect = document.getElementById("careDoctor");
+  const locationId = locationSelect.value;
+  const locationDoctors = doctorsData.filter(doctor => doctor.hospitalIds.includes(locationId));
+  const availableSpecialties = new Set(locationDoctors.map(doctor => doctor.specialty));
+  const currentDepartment = departmentSelect.value;
+  const availableCareTypes = careTypes.filter(type => availableSpecialties.has(type.specialty));
+
+  departmentSelect.replaceChildren(new Option(
+    locationId
+      ? availableCareTypes.length ? "Choose a type of care" : "No care types available"
+      : "Choose a location first",
+    ""
+  ));
+  availableCareTypes.forEach(type => departmentSelect.add(new Option(type.label, type.specialty)));
+  departmentSelect.disabled = availableCareTypes.length === 0;
+  if (availableCareTypes.some(type => type.specialty === currentDepartment)) {
+    departmentSelect.value = currentDepartment;
   }
-});
+
+  const department = departmentSelect.value;
+  const availableDoctors = locationDoctors
+    .filter(doctor => department && doctor.specialty === department)
+    .map(doctor => doctor.name);
+  const currentDoctor = doctorSelect.value;
+  setSelectOptions(
+    doctorSelect,
+    !locationId ? "Choose a location first"
+      : !department ? "Choose a type of care first"
+        : availableDoctors.length ? "Choose a doctor" : "No doctors available",
+    availableDoctors
+  );
+  if (availableDoctors.includes(currentDoctor)) doctorSelect.value = currentDoctor;
+
+  const doctor = doctorsData.find(record => record.name === doctorSelect.value);
+  const location = hospitals.find(record => record.id === locationId);
+  document.getElementById("careDoctorSummary").textContent = doctor && location
+    ? `${doctor.name} · ${doctor.specialty} at ${location.name}.`
+    : "Select a location and care type to see available doctors.";
+  document.getElementById("patientBookingContinue").disabled = !doctor;
+}
+
+form.elements.hospital.addEventListener("change", syncBookingOptions);
+form.elements.department.addEventListener("change", syncBookingOptions);
+syncBookingOptions();
 
 doctorForm.addEventListener("submit", event => {
   event.preventDefault();
   const data = new FormData(doctorForm);
   const name = data.get("name").trim();
   const specialty = data.get("specialty").trim();
+  const hospitalId = data.get("hospital");
   const email = data.get("email").trim().toLowerCase();
   const phone = data.get("phone").trim();
 
@@ -420,7 +629,8 @@ doctorForm.addEventListener("submit", event => {
     phone,
     appointments: "0",
     rating: "",
-    avatar: doctorAvatarClasses[doctorsData.length % doctorAvatarClasses.length]
+    avatar: doctorAvatarClasses[doctorsData.length % doctorAvatarClasses.length],
+    hospitalIds: [hospitalId]
   };
 
   try {
@@ -431,10 +641,7 @@ doctorForm.addEventListener("submit", event => {
   }
 
   doctorsData.push(doctor);
-  const appointmentDoctor = form.elements.doctor;
-  if (![...appointmentDoctor.options].some(option => option.value === name)) {
-    appointmentDoctor.add(new Option(name, name));
-  }
+  syncBookingOptions();
 
   closeDoctorModal();
   renderView("doctors");
@@ -474,12 +681,17 @@ mainContent.querySelectorAll(".appointment-row").forEach(row => {
     patient: row.querySelector(".patient-info strong")?.textContent.trim() || "",
     visitType: row.querySelector(".patient-info span")?.textContent.trim() || "Appointment",
     doctor: row.querySelector(".doctor-info span")?.textContent.trim() || "Doctor not specified",
+    department: row.querySelector(".doctor-info small")?.textContent.trim() || "",
+    avatar: [...row.querySelector(".patient-avatar").classList].find(name => name !== "patient-avatar") || "blue-avatar",
     status: row.dataset.status || "confirmed",
     date: dateInKolkata(),
     time: row.querySelector("time strong")?.textContent.trim() || "",
     period: row.querySelector("time span")?.textContent.trim() || ""
   });
 });
+
+const initialAppointmentRecordCount = appointmentRecords.length;
+const initialAppointmentTotal = Number(document.getElementById("totalAppointments").textContent);
 
 function closeAppointmentMenus() {
   mainContent.querySelectorAll(".appointment-menu").forEach(menu => menu.remove());
@@ -660,11 +872,9 @@ function appointmentsView() {
     </div>
     <section class="panel table-panel">
       <div class="appointment-list" id="appointmentPageList">
-        ${document.querySelectorAll(".appointment-row").length ? Array.from(document.querySelectorAll(".appointment-row")).map((row) => row.outerHTML).join("") : `
-          <article class="appointment-row" data-status="confirmed" data-search-item="Emma Wilson Dr. Robert Fox"><time><strong>09:00</strong><span>AM</span></time><div class="patient-avatar coral">EM</div><div class="patient-info"><strong>Emma Wilson</strong><span>General consultation</span></div><div class="doctor-info"><span>Dr. Robert Fox</span><small>Cardiology</small></div><span class="status confirmed">Confirmed</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
-          <article class="appointment-row" data-status="waiting" data-search-item="James Davis Dr. Sarah Chen"><time><strong>10:30</strong><span>AM</span></time><div class="patient-avatar mint">JD</div><div class="patient-info"><strong>James Davis</strong><span>Follow-up visit</span></div><div class="doctor-info"><span>Dr. Sarah Chen</span><small>Neurology</small></div><span class="status waiting">Waiting</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
-          <article class="appointment-row" data-status="confirmed" data-search-item="Olivia Lee Dr. Michael Ross"><time><strong>11:45</strong><span>AM</span></time><div class="patient-avatar lavender">OL</div><div class="patient-info"><strong>Olivia Lee</strong><span>Routine checkup</span></div><div class="doctor-info"><span>Dr. Michael Ross</span><small>General Medicine</small></div><span class="status confirmed">Confirmed</span><button class="more-button" type="button" aria-label="Appointment actions" aria-haspopup="menu" aria-expanded="false">•••</button></article>
-        `}
+        ${appointmentRecords.length
+          ? appointmentRecords.map(appointment => createAppointmentRow(appointment).outerHTML).join("")
+          : `<div class="empty-appointments">No appointments yet. Book a visit to get started.</div>`}
       </div>
     </section>`;
 }
@@ -695,12 +905,61 @@ function doctorsView() {
         const initials = doctor.name.split(/\s+/).slice(0, 2).map(part => part[0]).join("").toUpperCase();
         return `
         <article class="directory-card" data-search-item="${escapeHtml(`${doctor.name} ${doctor.specialty} ${doctor.email || ""} ${doctor.phone || ""}`.toLowerCase())}">
-          <div class="directory-card-head"><div class="patient-avatar ${doctorAvatarClasses.includes(doctor.avatar) ? doctor.avatar : "blue-avatar"}">${escapeHtml(initials)}</div><div><strong>${escapeHtml(doctor.name)}</strong><small>${escapeHtml(doctor.specialty)}</small></div></div>
+          <div class="directory-card-head"><div class="patient-avatar ${doctorAvatarClasses.includes(doctor.avatar) ? doctor.avatar : "blue-avatar"}">${escapeHtml(initials)}</div><div><strong>${escapeHtml(doctor.name)}</strong><small>${escapeHtml(doctor.specialty)}</small><small>Available at ${escapeHtml(getHospitalNames(doctor).join(", "))}</small></div></div>
           <div class="directory-meta"><div><span>Appointments today</span><strong>${escapeHtml(doctor.appointments || "0")}</strong></div><div><span>Patient rating</span><strong>${doctor.rating ? `★ ${escapeHtml(doctor.rating)}` : "New doctor"}</strong></div></div>
           <div class="card-actions"><button data-doctor="${escapeHtml(doctor.name)}">View schedule</button><button class="primary" data-book-doctor="${escapeHtml(doctor.name)}">Book visit</button></div>
         </article>`;
       }).join("")}
     </div>`;
+}
+
+function patientBookingView() {
+  return `
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">PATIENT APPOINTMENTS</p>
+        <h1>Find care</h1>
+      </div>
+    </div>
+    <section class="panel care-booking-panel">
+      <div class="care-booking-intro">
+        <span class="care-booking-icon" aria-hidden="true">+</span>
+        <div>
+          <h2>Find the right care for you</h2>
+          <p>Choose a hospital or health centre, tell us what kind of care you need, and select an available doctor.</p>
+        </div>
+      </div>
+      <div class="care-booking-layout">
+        <form class="care-booking-form" id="patientBookingForm">
+          <label>Hospital or health centre
+            <select id="careHospital" required><option value="">Choose a care location</option></select>
+          </label>
+          <label>What do you need help with?
+            <select id="careDepartment" required disabled><option value="">Choose a location first</option></select>
+            <small>Choose the closest type of care. This is not a diagnosis.</small>
+          </label>
+          <label>Available doctor
+            <select id="careDoctor" required disabled><option value="">Choose a care type first</option></select>
+          </label>
+          <div class="care-doctor-summary" id="careDoctorSummary" role="status" aria-live="polite">
+            Select a location and care type to see available doctors.
+          </div>
+          <button class="primary-button care-continue-button" id="patientBookingContinue" type="button" disabled>
+            Continue to appointment details
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <aside class="care-booking-aside">
+          <h3>Your booking steps</h3>
+          <ol>
+            <li><span>1</span><div><strong>Choose a location</strong><small>Hospitals and health centres</small></div></li>
+            <li><span>2</span><div><strong>Pick a type of care</strong><small>We’ll filter the available doctors</small></div></li>
+            <li><span>3</span><div><strong>Choose a doctor and time</strong><small>Add your details to confirm</small></div></li>
+          </ol>
+          <p class="care-urgent-note">If you may be having a medical emergency, contact your local emergency service now.</p>
+        </aside>
+      </div>
+    </section>`;
 }
 
 function messagesView() {
@@ -732,6 +991,25 @@ function settingsView() {
 function bindRenderedView(view) {
   if (view === "dashboard") {
     bindDashboardActions();
+  } else if (view === "find-care") {
+    const locationSelect = document.getElementById("careHospital");
+    const departmentSelect = document.getElementById("careDepartment");
+    const doctorSelect = document.getElementById("careDoctor");
+    populateHospitalOptions(locationSelect, "Choose a care location");
+    syncPatientBookingOptions();
+    locationSelect.addEventListener("change", syncPatientBookingOptions);
+    departmentSelect.addEventListener("change", syncPatientBookingOptions);
+    doctorSelect.addEventListener("change", syncPatientBookingOptions);
+    document.getElementById("patientBookingContinue").addEventListener("click", () => {
+      const location = hospitals.find(record => record.id === locationSelect.value);
+      const doctor = doctorsData.find(record => record.name === doctorSelect.value);
+      const careType = careTypes.find(type => type.specialty === departmentSelect.value);
+      if (!location || !doctor || !careType || !doctor.hospitalIds.includes(location.id)) {
+        showToast("Choose an available doctor", "Select a care location, type of care, and available doctor.");
+        return;
+      }
+      openModal(doctor.name, location.id, careType.specialty, careType.label);
+    });
   } else if (view === "appointments") {
     document.getElementById("appointmentPageBook").addEventListener("click", openModal);
     document.querySelectorAll("#appointmentFilters .filter-button").forEach(button => {
@@ -751,7 +1029,7 @@ function bindRenderedView(view) {
     }));
   } else if (view === "doctors") {
     document.getElementById("addDoctorBtn").addEventListener("click", openDoctorModal);
-    document.querySelectorAll("[data-book-doctor]").forEach(button => button.addEventListener("click", () => openModal()));
+    document.querySelectorAll("[data-book-doctor]").forEach(button => button.addEventListener("click", () => openModal(button.dataset.bookDoctor)));
     document.querySelectorAll("[data-doctor]").forEach(button => button.addEventListener("click", () => openDoctorSchedule(button.dataset.doctor)));
   } else if (view === "messages") {
     document.querySelectorAll(".conversation-item").forEach(item => item.addEventListener("click", () => {
@@ -779,11 +1057,22 @@ function bindRenderedView(view) {
 function renderView(view) {
   document.querySelectorAll(".nav-item").forEach(nav => nav.classList.toggle("active", nav.dataset.view === view));
   if (view === "dashboard") mainContent.innerHTML = dashboardTemplate;
+  if (view === "find-care") mainContent.innerHTML = patientBookingView();
   if (view === "appointments") mainContent.innerHTML = appointmentsView();
   if (view === "patients") mainContent.innerHTML = patientsView();
   if (view === "doctors") mainContent.innerHTML = doctorsView();
   if (view === "messages") mainContent.innerHTML = messagesView();
   if (view === "settings") mainContent.innerHTML = settingsView();
+  if (view === "dashboard") {
+    const appointmentList = document.getElementById("appointmentList");
+    appointmentRecords.forEach(appointment => {
+      const alreadyRendered = Array.from(appointmentList.querySelectorAll(".appointment-row"))
+        .some(row => appointmentId(row) === appointment.id);
+      if (!alreadyRendered) appointmentList.prepend(createAppointmentRow(appointment));
+    });
+    document.getElementById("totalAppointments").textContent =
+      initialAppointmentTotal + appointmentRecords.length - initialAppointmentRecordCount;
+  }
   mainContent.querySelectorAll(".appointment-row").forEach(row => {
     const id = appointmentId(row);
     row.dataset.appointmentId = id;
