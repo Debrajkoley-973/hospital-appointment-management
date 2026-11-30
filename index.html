@@ -8,15 +8,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261201-patient-booking">
+  <link rel="stylesheet" href="styles.css?v=20261201-brand">
 </head>
 <body>
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-mark">
-        <span></span><span></span>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <path class="rod-staff" d="M18 5v26"/>
+          <path class="rod-serpent" d="M14 9c-2 2-1 5 2 6l4 1c4 1 4 5 0 6-4 1-8-1-9 3-1 3 2 6 6 6 2 0 4 1 5 3"/>
+          <circle class="rod-head" cx="14" cy="7.5" r="2.5"/>
+        </svg>
       </div>
-      <span>MediCare</span>
+      <span class="brand-name"><span class="brand-name-main">Medi</span><span class="brand-name-accent">Care</span></span>
     </div>
 
     <nav class="nav-menu" aria-label="Main navigation">
@@ -300,6 +304,6 @@
   </div>
 
   <div class="toast" id="toast"><span class="toast-icon">✓</span><div><strong>Appointment booked</strong><p>The appointment was added successfully.</p></div></div>
-  <script src="script.js?v=20261201-patient-booking"></script>
+  <script src="script.js?v=20261201-brand"></script>
 </body>
 </html>
